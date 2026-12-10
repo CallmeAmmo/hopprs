@@ -1,0 +1,322 @@
+{
+  "cafe": {
+    "name": "Last Coffee of 2026",
+    "venue": "Sunday Coffee House",
+    "kind": "Neighbourhood café",
+    "glyph": "☕",
+    "accent": "#a15732",
+    "bg": "#fff8ef",
+    "soft": "#f4e5d7",
+    "hero": "cafe",
+    "headline": "One last coffee.",
+    "sub": "A small celebration for the big year ahead.",
+    "goal": "Increase paid food attachment during quick festive visits, without extending seating time.",
+    "promise": "A seasonal coffee-and-dessert feature with a short, physical ritual — not a screen game.",
+    "key": "Paid featured-item attachment · contribution / seat-hour",
+    "primaryItem": {
+      "name": "Midnight chocolate brownie",
+      "price": "₹245",
+      "desc": "Warm dark chocolate, vanilla cream. Ask staff about ingredients and allergens.",
+      "photo": "brownie",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "other": {
+      "name": "Roasted mushroom flatbread",
+      "price": "₹340",
+      "desc": "Roasted mushrooms, herb oil and cheese. Confirm ingredients with staff.",
+      "photo": "flatbread",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "offer": "Your last coffee deserves dessert.",
+    "offerCopy": "Try our festive brownie with your order; available while supplies last.",
+    "package": "À la carte • pay for only what you order.",
+    "times": [
+      [
+        "16:00",
+        "Seasonal menu opens",
+        "Regular table service"
+      ],
+      [
+        "19:00",
+        "Last Coffee ritual",
+        "At your table, only if you want"
+      ],
+      [
+        "21:00",
+        "Kitchen closes",
+        "Check with staff"
+      ]
+    ],
+    "activity": "Pick the next table toast",
+    "question": "Which line should your table say to 2027?",
+    "choices": [
+      "More small joys",
+      "Make time for friends",
+      "Try something new"
+    ],
+    "follow": "Share your choice aloud when your coffee arrives. That’s the whole moment.",
+    "returnTitle": "January coffee date",
+    "benefit": "₹100 off a qualifying January food bill",
+    "terms": "Demo: Jan 2–31, min food bill ₹500, one per eligible guest, limited allocation.",
+    "early": "21:00",
+    "main": "19:00"
+  },
+  "pub": {
+    "name": "The Final Chorus",
+    "venue": "Afterhours Social",
+    "kind": "Live band / brewery",
+    "glyph": "✹",
+    "accent": "#933c5a",
+    "bg": "#fff6f8",
+    "soft": "#f4dce5",
+    "hero": "pub",
+    "headline": "One last chorus.",
+    "sub": "Live band, a room full of friends, and the countdown.",
+    "goal": "Convert genuine pre-event interest and increase eligible paid sharing items; protect service during the headliner.",
+    "promise": "Make the group’s anticipation and the physical music moment more memorable, with clear package terms.",
+    "key": "Qualified booking handoff · paid extra attachment",
+    "primaryItem": {
+      "name": "Roasted mushroom sharing flatbread",
+      "price": "₹595 extra",
+      "desc": "A paid vegetarian sharing plate, not included in the event cover. Ask staff to confirm your package.",
+      "photo": "flatbread",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "other": {
+      "name": "Chocolate dessert bite",
+      "price": "Included in select packages",
+      "desc": "Included only where the venue confirms your package; no charge or duplicate upsell implied.",
+      "photo": "brownie",
+      "tag": "Check package",
+      "type": "included"
+    },
+    "offer": "Something for the whole table.",
+    "offerCopy": "A sharing plate to add to an eligible package. Confirm price and availability with staff.",
+    "package": "Demo passes: standing entry & selected snacks; premium table includes dinner. Your actual admission/entitlement must be verified by staff.",
+    "times": [
+      [
+        "19:00",
+        "Doors open",
+        "Admission uses venue tickets"
+      ],
+      [
+        "20:30",
+        "Live band",
+        "Host confirms start time"
+      ],
+      [
+        "23:55",
+        "Midnight countdown",
+        "Live stage takes priority"
+      ]
+    ],
+    "activity": "Choose your table’s anthem",
+    "question": "What mood should close your 2026?",
+    "choices": [
+      "Throwback singalong",
+      "Indie favourites",
+      "Dance-floor energy"
+    ],
+    "follow": "Tell your friends your pick. If the host approved a table ritual, they can use aggregate responses; no guaranteed song request.",
+    "returnTitle": "Your next night out",
+    "benefit": "₹150 off a qualifying January food bill",
+    "terms": "Demo: Jan 2–31, min food bill ₹750, one per eligible guest; excludes alcohol.",
+    "early": "00:30",
+    "main": "20:30"
+  },
+  "community": {
+    "name": "New Year, New People",
+    "venue": "Common Ground Café",
+    "kind": "Board games / community",
+    "glyph": "✿",
+    "accent": "#386e59",
+    "bg": "#f4faf4",
+    "soft": "#e0efdf",
+    "hero": "community",
+    "headline": "Good company. No pressure.",
+    "sub": "Board games, good food, new faces — at your own pace.",
+    "goal": "Improve RSVP/show-up and repeat meetup intent; help solo guests feel welcome without forced matching.",
+    "promise": "Low-pressure connection centred on real table games, not another phone game.",
+    "key": "RSVP handoff · event participation · next-event intent",
+    "primaryItem": {
+      "name": "Roasted mushroom flatbread",
+      "price": "₹345",
+      "desc": "Vegetarian sharing plate. Physical table service remains unchanged.",
+      "photo": "flatbread",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "other": {
+      "name": "Chocolate brownie",
+      "price": "₹225",
+      "desc": "A little treat between physical games.",
+      "photo": "brownie",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "offer": "A table for two, or a table of new friends.",
+    "offerCopy": "See the real board-game schedule; staff can help you choose a table.",
+    "package": "Free to explore; physical game sessions may require existing registration. No automatic match or public guest identity.",
+    "times": [
+      [
+        "17:00",
+        "Open café",
+        "Come alone or with friends"
+      ],
+      [
+        "18:00",
+        "Board game tables",
+        "Physical game hosts help you"
+      ],
+      [
+        "20:30",
+        "Early toast",
+        "Join if you wish"
+      ]
+    ],
+    "activity": "Optional table moment",
+    "question": "Which conversation starter feels like you?",
+    "choices": [
+      "A good thing I tried this year",
+      "Something I want to learn",
+      "Just here for games"
+    ],
+    "follow": "Show your answer to friends if you want. Ask the physical game host about an open table; no stranger auto-match.",
+    "returnTitle": "Keep the table open",
+    "benefit": "Priority invite to a January meetup",
+    "terms": "Demo: one optional invite request; actual registration and availability confirmed by venue.",
+    "early": "21:00",
+    "main": "18:00"
+  },
+  "premium": {
+    "name": "Midnight, Curated",
+    "venue": "The Ember Room",
+    "kind": "Prepaid fine-dining gala",
+    "glyph": "✦",
+    "accent": "#80603b",
+    "bg": "#fbf8f0",
+    "soft": "#efe8d7",
+    "hero": "gala",
+    "headline": "An evening to remember.",
+    "sub": "Candlelight, a chef-led dinner and a quiet toast to 2027.",
+    "goal": "Increase qualified seating/package decisions and eligible premium extras; preserve high-touch hospitality.",
+    "promise": "Concierge-like package clarity and timed chef stories, with understated post-event relationship building.",
+    "key": "Qualified reservation handoff · verified paid extras · return intent",
+    "primaryItem": {
+      "name": "Chef’s mushroom flatbread",
+      "price": "Included in tasting menu",
+      "desc": "Part of the confirmed tasting menu only. Staff can explain substitutions and allergies.",
+      "photo": "flatbread",
+      "tag": "Vegetarian",
+      "type": "included"
+    },
+    "other": {
+      "name": "Signature dessert pairing",
+      "price": "₹495 extra",
+      "desc": "Optional non-alcoholic dessert pairing; not included unless your booking specifies it.",
+      "photo": "brownie",
+      "tag": "Check package",
+      "type": "paid"
+    },
+    "offer": "A little more indulgence.",
+    "offerCopy": "Ask about an approved dessert pairing; availability and your package must be confirmed by staff.",
+    "package": "Early seating 17:00–19:30 (à la carte); gala 20:30 onward (prepaid tasting menu). Staff confirms which booking applies.",
+    "times": [
+      [
+        "17:00",
+        "Early seating",
+        "À la carte service"
+      ],
+      [
+        "20:30",
+        "Gala seating",
+        "Chef-led tasting experience"
+      ],
+      [
+        "23:55",
+        "Midnight toast",
+        "Physical service first"
+      ]
+    ],
+    "activity": "The story behind tonight",
+    "question": "What would you like to hear about the chef’s menu?",
+    "choices": [
+      "Seasonal produce",
+      "The dessert course",
+      "The inspiration"
+    ],
+    "follow": "Ask your server one question when they have time. No digital game or attention during service.",
+    "returnTitle": "A private invitation",
+    "benefit": "Request an invitation to a future tasting",
+    "terms": "Demo: one optional invitation request; no guaranteed reservation or monetary discount.",
+    "early": "00:30",
+    "main": "20:30"
+  },
+  "family": {
+    "name": "Countdown Before Bedtime",
+    "venue": "Garden Table",
+    "kind": "Family restaurant / early celebration",
+    "glyph": "☀",
+    "accent": "#a56522",
+    "bg": "#fff9ed",
+    "soft": "#f8e9cc",
+    "hero": "cafe",
+    "headline": "A little earlier. Just as special.",
+    "sub": "Celebrate together, enjoy dinner and be home before bedtime.",
+    "goal": "Fill genuine early seating inventory and encourage a family return without targeting children for marketing.",
+    "promise": "Predictable food, seating, timing and an early celebration for caregivers and families.",
+    "key": "Early seating qualified handoff · verified family return",
+    "primaryItem": {
+      "name": "Family mushroom flatbread",
+      "price": "₹420",
+      "desc": "Vegetarian sharing plate. Ask staff about allergy and child-friendly options.",
+      "photo": "flatbread",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "other": {
+      "name": "Chocolate brownie",
+      "price": "₹195",
+      "desc": "Optional dessert; check ingredients with staff.",
+      "photo": "brownie",
+      "tag": "Vegetarian",
+      "type": "paid"
+    },
+    "offer": "An early dinner for the whole family.",
+    "offerCopy": "View sharing food and the 19:00 early countdown; enjoy your own schedule.",
+    "package": "Early celebration from 17:00; seating via the existing restaurant reservation process. No midnight event implied.",
+    "times": [
+      [
+        "17:00",
+        "Early dinner",
+        "Family seating begins"
+      ],
+      [
+        "19:00",
+        "Early countdown",
+        "A short physical toast"
+      ],
+      [
+        "20:00",
+        "Event wraps",
+        "No need to stay later"
+      ]
+    ],
+    "activity": "A family wish for 2027",
+    "question": "Choose one thing to look forward to together.",
+    "choices": [
+      "More family dinners",
+      "A new adventure",
+      "More time together"
+    ],
+    "follow": "A caregiver can share the wish at the table. No child profile, photo, name or contact is collected.",
+    "returnTitle": "See you around the table",
+    "benefit": "₹100 off a qualifying January food bill",
+    "terms": "Demo: Jan 2–31, min food bill ₹600, one per eligible adult, limited allocation.",
+    "early": "20:00",
+    "main": "19:00"
+  }
+}

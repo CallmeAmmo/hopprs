@@ -1,0 +1,148 @@
+.discovery-heading { max-width: 1140px; margin: auto; padding: 34px 22px 0; }
+.discovery-heading h1,
+.restaurant-menu h1,
+.restaurant-menu h2 { font-family: Georgia, serif; font-weight: 500; letter-spacing: -.03em; }
+.discovery-heading h1 { margin: 0; font-size: clamp(32px, 5vw, 54px); }
+.discovery-heading .guest-search { margin-top: 16px; box-shadow: none; }
+.discovery-heading input { font-size: 14px; }
+.guest-home .guest-experiences { padding-top: 18px; }
+.auth-shell { grid-template-columns: 1fr; }
+
+.public-guest-page { background: #f4f5ef; }
+.public-guest-page > header { max-width: 790px; }
+.public-guest-shell { max-width: 790px; padding: 0; background: #fffdf9; border: 1px solid #dce1d8; box-shadow: none; }
+.public-guest-shell .guest-device { background: #fffdf9; min-height: calc(100dvh - 70px); overflow: clip; }
+.public-guest-shell .guest-viewport { overflow: visible; }
+.public-guest-shell .guest-bottom-nav { position: sticky; bottom: 0; z-index: 3; }
+.public-guest-shell .guest-bottom-nav button { font-size: 12px; }
+.public-guest-shell .guest-order-history article small { white-space: normal; }
+
+.restaurant-menu { padding: 8px 0 20px; }
+.restaurant-menu h1,
+.restaurant-menu h2,
+.restaurant-menu h3 { margin: 0; color: #263a2f; }
+.restaurant-menu h1 { font-size: 32px; }
+.restaurant-menu h2 { display: flex; align-items: center; gap: 8px; font-size: 23px; margin: 22px 0 8px; }
+.restaurant-menu h3 { font-size: 15px; line-height: 1.35; }
+.menu-categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.menu-categories button,
+.menu-stepper button { padding: 7px 11px; border: 1px solid #cdd6cb; background: #fffdf8; border-radius: 9px; font-size: 13px; color: #254c37; cursor: pointer; }
+.menu-categories button[aria-pressed=true] { background: #244f39; color: white; }
+.dish-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #dde3d9; }
+.dish-row p, .specials-list span { font-size: 13px; margin: 4px 0; color: #58675a; }
+.dish-row b { font-size: 14px; }
+.menu-stepper { display: flex; flex: none; align-items: center; gap: 6px; font-size: 14px; }
+.menu-stepper button { min-width: 34px; min-height: 36px; }
+.specials-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.specials-list article { display: flex; flex-direction: column; align-items: start; background: #faf5eb; border-radius: 12px; overflow: hidden; padding-bottom: 12px; }
+.specials-list img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+.specials-list article > div { margin: 9px 12px 0; }
+.specials-list h3 { font: 500 clamp(16px, 2vw, 22px)/1.2 Georgia, serif; margin-bottom: 4px; }
+.specials-list article > .menu-stepper { padding-top: 10px; margin-top: auto; }
+.restaurant-menu .guest-primary { margin: 16px 0 0; }
+@media (max-width: 540px) {
+  .public-guest-page { padding: 0; }
+  .public-guest-page > header { height: 45px; padding: 0 16px; }
+  .public-guest-shell, .public-guest-shell .guest-device { border: 0; border-radius: 0; }
+  .public-guest-shell .guest-device { min-height: calc(100dvh - 45px); }
+  .specials-list { gap: 8px; }
+}
+.restaurant-carousel {position:relative;min-height:340px;border-radius:20px;overflow:hidden;background:#153b2e}
+.restaurant-slide {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(25px,6vw,70px);background-size:cover;background-position:center;color:white;text-decoration:none;opacity:0;visibility:hidden;transition:opacity .8s ease,visibility .8s}
+.restaurant-slide.active {opacity:1;visibility:visible}
+.restaurant-slide h2 {font:500 clamp(34px,6vw,64px)/1 Georgia,serif;margin:10px 0}
+.restaurant-slide p {font-size:16px}.restaurant-slide b {margin-top:15px;font-size:13px}
+.carousel-dots {position:absolute;bottom:18px;right:20px;display:flex;gap:8px}
+.carousel-dots button {width:10px;height:10px;border:1px solid white;border-radius:50%;padding:0;background:transparent}
+.carousel-dots button[aria-pressed=true] {background:white}
+.specials-list img {height:100px;aspect-ratio:auto}
+.reservation-confirmed {display:grid;gap:5px;padding:14px;margin:14px 0;background:#edf4e8;border-radius:12px;color:#28543c;overflow-wrap:anywhere}
+.reservation-form label {display:grid;gap:8px;margin:20px 0}.reservation-form input {padding:10px;border:1px solid #cad5c9;border-radius:8px;font:inherit}
+.race-page .race-graphic {background:linear-gradient(90deg,#183f31eF,#183f3177),url('/assets/pub.jpg') center/cover}
+.wheel-graphic {height:70px;margin:-24px -24px 16px;background:linear-gradient(90deg,#593548bb,#59354855),url('/assets/brownie.jpg') center/cover}
+@media(prefers-reduced-motion:reduce){.restaurant-slide{transition:none}}
+.discovery-heading {text-align:center;display:flex;flex-direction:column;align-items:center}
+.discovery-heading .guest-search {width:min(100%,450px);text-align:left}
+.discovery-graphic {display:grid;place-items:center;width:52px;height:52px;background:#e7efe4;border-radius:50%;color:#28563e;font-size:36px;line-height:1}
+.restaurant-carousel {--card-width:calc((100% - 28px)/3);min-height:0;background:transparent;border-radius:0;overflow:hidden;padding-bottom:30px}
+.restaurant-track {display:flex;gap:14px;transition:transform .7s ease}
+.restaurant-card {flex:0 0 var(--card-width);display:flex;min-width:0;align-items:center;gap:12px;padding:9px;border:1px solid #dce4db;border-radius:14px;color:#1f3d2d;text-decoration:none;background:#fffdf8}
+.restaurant-card img {width:80px;height:80px;object-fit:cover;border-radius:9px}
+.restaurant-card div {min-width:0}.restaurant-card h2 {font:500 18px Georgia,serif;margin:5px 0}.restaurant-card small,.restaurant-card span {font-size:11px;color:#597163}
+.restaurant-carousel .carousel-dots {right:auto;left:50%;bottom:4px;transform:translateX(-50%)}
+.restaurant-carousel .carousel-dots button {border-color:#587865}
+.restaurant-carousel .carousel-dots button[aria-pressed=true] {background:#305b42}
+.dish-image {width:58px;height:58px;object-fit:cover;border-radius:10px;flex:none}
+.dish-copy {flex:1;min-width:0}
+@media(max-width:700px){.restaurant-carousel {--card-width:calc((100% - 14px)/2)}.restaurant-card img {width:60px;height:65px}}
+@media(max-width:420px){.restaurant-carousel {--card-width:80%}}
+@media(prefers-reduced-motion:reduce){.restaurant-track{transition:none}}
+.guest-home .discovery-heading {display:grid;grid-template-columns:1.1fr 1fr;align-items:stretch;text-align:left;padding-top:28px}
+.discovery-cover {display:flex;align-items:flex-end;min-height:218px;padding:28px 32px;border-radius:18px 0 0 18px;background:linear-gradient(75deg,#10291fe0,#10291f30),url('/assets/gala.jpg') center 55%/cover;color:#fffdf6}
+.discovery-cover h1 {color:inherit;line-height:.98}.discovery-cover em {color:#f4d7a9;font-weight:400}
+.discovery-search {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(20px,4vw,48px);border-radius:0 18px 18px 0;background:#ebece3;color:#263c2e}
+.discovery-search strong {font:500 26px Georgia,serif}.discovery-heading .guest-search {width:100%;margin-top:12px}
+.restaurant-track .restaurant-card {position:relative;isolation:isolate;height:clamp(175px,19vw,238px);padding:20px;align-items:flex-end;overflow:hidden;color:white;border:0}
+.restaurant-track .restaurant-card img {position:absolute;inset:0;z-index:-2;width:100%;height:100%;border-radius:0}
+.restaurant-card:before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#091a14ed,transparent 95%)}
+.restaurant-card h2 {font-size:clamp(22px,2vw,30px)}.restaurant-card small,.restaurant-card span {color:#fff5e7}
+@media(max-width:600px){.guest-home .discovery-heading {grid-template-columns:1fr}.discovery-cover {min-height:145px;border-radius:15px 15px 0 0;padding:20px}.discovery-search {border-radius:0 0 15px 15px;padding:16px 20px}.discovery-search strong {font-size:20px}}
+/* Give the discovery page the full viewport while keeping the search and restaurants together. */
+.guest-home {display:flex;flex-direction:column;min-height:100dvh}
+.guest-home-nav {padding-inline:clamp(20px,3vw,56px)}
+.guest-home .discovery-heading {width:100%;max-width:none;margin:0;padding:clamp(20px,2.5vw,40px) clamp(20px,3vw,56px) 0;flex:1;min-height:320px}
+.discovery-cover {min-height:clamp(250px,35vh,460px);padding:clamp(28px,5vw,80px)}
+.discovery-cover h1 {font-size:clamp(40px,5vw,76px)}
+.guest-home .guest-experiences {width:100%;max-width:none;margin:0;padding:24px clamp(20px,3vw,56px) 30px}
+.restaurant-track .restaurant-card {height:clamp(190px,25vh,310px)}
+@media(max-width:600px){
+ .guest-home .discovery-heading {min-height:0;flex:1;padding:16px 16px 0}
+ .discovery-cover {min-height:clamp(190px,32vh,300px);padding:24px}
+ .discovery-cover h1 {font-size:clamp(38px,10vw,55px)}
+ .guest-home .guest-experiences {padding:18px 16px 24px}
+ .restaurant-track .restaurant-card {height:clamp(175px,23vh,240px)}
+}
+.booking-form {color:#203c30}
+.booking-intro {padding:20px;border-radius:13px;background:linear-gradient(105deg,#163b2fea,#163b2f88),url('/assets/gala.jpg') center/cover;color:white}
+.booking-intro span {font-size:10px;letter-spacing:.13em;color:#edd2a1}.booking-intro h2 {font:500 30px Georgia,serif;margin:8px 0}.booking-intro p {margin:0;color:#f0ece0}
+.reservation-form .booking-field {border:0;padding:0;margin:20px 0;min-width:0}
+.reservation-form .booking-field label:not(.booking-custom-time),.booking-field legend {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 10px}
+.reservation-form .booking-field input {width:100%;min-height:45px;background:#fffefa;border:1px solid #d4dfd3;border-radius:9px;padding:10px;font-size:15px}
+.booking-times {display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.booking-times button {padding:9px 3px;border:1px solid #d4dfd3;border-radius:8px;background:#fffefa;color:#345040;font-size:13px}
+.booking-times button[aria-pressed=true] {background:#28543d;color:white;border-color:#28543d}
+.reservation-form .booking-custom-time {display:block;margin:14px 0 7px;font-size:12px;color:#596b5e}
+.booking-form .booking-note {font-size:12px;color:#667268}
+@media(max-width:400px){.booking-times{grid-template-columns:repeat(3,1fr)}}
+.table-guest-name {display:grid;gap:6px;font-weight:700;margin:12px 0}
+.table-guest-name input {width:100%;padding:11px;border:1px solid #cad8cb;border-radius:8px;font:inherit}
+
+/* Shared table and discovery */
+.table-members {margin:16px 0;padding:18px;background:#f4f5ed;border:1px solid #e1e7db;border-radius:16px}
+.table-members-header {display:flex;align-items:center;justify-content:space-between}
+.table-members-header small {font-size:10px;letter-spacing:.12em;color:#65816b;font-weight:700}
+.table-members-header h2 {margin:3px 0;font:500 23px Georgia,serif;color:#243e2d}
+.table-members-header>span {background:#e0ebde;color:#355842;border-radius:100px;padding:6px 11px;font-weight:700;font-size:12px}
+.table-members ul {display:flex;flex-wrap:wrap;gap:9px;list-style:none;margin:14px 0 0;padding:0}
+.table-members li {display:flex;align-items:center;gap:8px;background:white;border:1px solid #e1e8de;border-radius:100px;padding:4px 12px 4px 4px;color:#334b39;font-size:13px}
+.table-members li small {color:#6d8070}.member-avatar {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e5eee0;color:#315e3d;font-weight:700}
+.guest-home .discovery-heading {position:relative;isolation:isolate}
+.guest-home .discovery-heading:before {content:'';position:absolute;z-index:-1;inset:clamp(20px,2.5vw,40px) clamp(20px,3vw,56px) 0;border-radius:18px;background:linear-gradient(90deg,#10291fe6,#10291f99),url('/assets/gala.jpg') center/cover}
+.discovery-cover {background:transparent}
+.discovery-search {background:transparent;color:#fffdf6}
+.discovery-search .guest-search {background:#fffdf7}
+@media(max-width:600px){.guest-home .discovery-heading:before{inset:16px 16px 0;border-radius:15px}}
+.tonight-reservation-actions {display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.tonight-reservation-actions button {flex:1 1 200px;justify-content:center;margin:0}
+.table-invitation {margin:16px 0;padding:16px;border:1px solid #d8e3d7;border-radius:14px;background:#f6f8f2}
+.table-invitation h2 {font:500 21px Georgia,serif;margin:0;color:#294631}
+.table-invitation p {font-size:13px;color:#5b6e5d;margin:6px 0 12px}
+.table-invitation label,.invite-form label {display:grid;gap:6px;margin:12px 0;font-size:12px;color:#53695a;font-weight:700}
+.table-invitation input,.invite-form input {width:100%;border:1px solid #cbdacb;border-radius:8px;padding:10px;font:inherit;background:white;color:#284332}
+.table-invitation small {color:#315d3a}.invite-form h2 {font:500 28px Georgia,serif}.invite-form p {font-size:14px}
+.restaurant-carousel .carousel-arrow {position:absolute;top:calc((100% - 30px)/2);z-index:2;transform:translateY(-50%);width:42px;height:42px;border:1px solid #ffffff99;border-radius:50%;background:#19382de6;color:white;font:30px/1 Georgia,serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 3px 12px #0003}
+.restaurant-carousel .carousel-arrow:hover {background:#315d47}
+.restaurant-carousel .carousel-arrow:focus-visible {outline:3px solid #e7c782;outline-offset:2px}
+.restaurant-carousel .carousel-previous {left:10px}
+.restaurant-carousel .carousel-next {right:10px}
+.game-access h2 {font:500 28px Georgia,serif;color:#254432}.game-access p {font-size:14px;line-height:1.5;color:#526657}.game-access button {margin:8px 0}

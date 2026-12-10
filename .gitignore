@@ -1,0 +1,18 @@
+# Dependencies and generated builds
+/node_modules/
+/dist/
+
+# Local application data and environment secrets
+/data/hopprs-local.json
+.env
+.env.*
+!.env.example
+
+# Local test fixtures and UI captures
+/.guest-e2e-*
+/.tmp-*.png
+
+# Logs and operating system files
+*.log
+.DS_Store
+Thumbs.db
