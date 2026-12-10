@@ -1,3 +1,4 @@
+@layer legacy {
 .discovery-heading { max-width: 1140px; margin: auto; padding: 34px 22px 0; }
 .discovery-heading h1,
 .restaurant-menu h1,
@@ -146,3 +147,4 @@
 .restaurant-carousel .carousel-previous {left:10px}
 .restaurant-carousel .carousel-next {right:10px}
 .game-access h2 {font:500 28px Georgia,serif;color:#254432}.game-access p {font-size:14px;line-height:1.5;color:#526657}.game-access button {margin:8px 0}
+}

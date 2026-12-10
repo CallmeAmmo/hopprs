@@ -1,0 +1,63 @@
+/* Tailwind v4 utilities are enabled without Preflight while legacy screens
+   continue to depend on the existing global CSS reset and element defaults. */
+@layer theme, base, legacy, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+:root {
+  --background: var(--hopprs-ivory);
+  --foreground: var(--hopprs-ink);
+  --card: var(--hopprs-surface);
+  --card-foreground: var(--hopprs-ink);
+  --popover: var(--hopprs-surface);
+  --popover-foreground: var(--hopprs-ink);
+  --primary: var(--hopprs-forest);
+  --primary-foreground: var(--hopprs-ivory);
+  --secondary: var(--hopprs-stone);
+  --secondary-foreground: var(--hopprs-ink);
+  --muted: var(--hopprs-ivory);
+  --muted-foreground: var(--hopprs-muted);
+  --accent: var(--hopprs-copper);
+  --accent-foreground: var(--hopprs-surface);
+  --destructive: #b33d35;
+  --destructive-foreground: #fffdf8;
+  --border: var(--hopprs-stone);
+  --input: var(--hopprs-stone);
+  --ring: var(--hopprs-copper);
+  --radius: var(--hopprs-radius-md);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-forest: var(--hopprs-forest);
+  --color-forest-deep: var(--hopprs-forest-deep);
+  --color-ivory: var(--hopprs-ivory);
+  --color-surface: var(--hopprs-surface);
+  --color-copper: var(--hopprs-copper);
+  --color-ink: var(--hopprs-ink);
+  --color-hopprs-muted: var(--hopprs-muted);
+  --color-stone: var(--hopprs-stone);
+  --font-sans: 'DM Sans', sans-serif;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+}

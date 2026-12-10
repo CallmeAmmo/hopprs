@@ -43,6 +43,7 @@ try {
     const friend=await browser.newContext({viewport:{width:390,height:844}});
     const hostPage=await host.newPage(), friendPage=await friend.newPage();
     await hostPage.goto(origin+'/c/the-lantern-terrace');
+    await hostPage.getByRole('button',{name:'Venue',exact:true}).click();
     await hostPage.getByRole('button',{name:'Book a reservation'}).click();
     await hostPage.locator('#reservation-date').fill('2026-12-10');
     await hostPage.getByRole('button',{name:'Confirm reservation'}).click();
@@ -175,6 +176,7 @@ try {
   await page.getByRole('heading',{name:'Join the experience'}).waitFor();
   assert.equal(await page.locator('.wheel-dialog').count(),0);
   await page.getByRole('button',{name:'Close',exact:true}).click();
+  await tab('Venue').click();
   await page.getByRole('button',{name:'Book a reservation',exact:true}).click();
   await page.locator('#reservation-date').fill('2026-12-10');
   await page.getByRole('button',{name:'Confirm reservation'}).click();
@@ -184,6 +186,7 @@ try {
   const openWheel = async () => strip.getByRole('button',{name:/Spin the Wheel/i}).click();
   const board = page.locator('.race-page tbody');
   await page.locator('.tonight-programme img').last().waitFor();
+  await page.locator('.tonight-programme img').evaluateAll(images=>images.forEach(image=>image.loading='eager'));
   await page.waitForFunction(()=>[...document.querySelectorAll('.tonight-programme img')].every(image=>image.naturalWidth>0));
   for(const name of ['Venue','Menu','Cart','More','Tonight']) {
     await tab(name).click();
@@ -225,6 +228,7 @@ try {
   other.on('pageerror', e=>errors.push(e.message));
   await other.route('https://fonts.googleapis.com/**', route=>route.abort());
   await other.goto(venueUrl);
+  await other.getByRole('button',{name:'Venue',exact:true}).click();
   await other.getByRole('button',{name:'Book a reservation',exact:true}).click();
   await other.locator('#reservation-date').fill('2026-12-10');
   await other.getByRole('button',{name:'Confirm reservation'}).click();

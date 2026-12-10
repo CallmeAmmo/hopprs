@@ -26,7 +26,7 @@ export default function RestaurantMenu({
 
   function dishRows(items) {
     return items.map(item => <article className="dish-row" key={item.id}>
-      <img className="dish-image" src={item.image || (item.category==='Dessert'?'/assets/brownie.jpg':['Beer','Drinks'].includes(item.category)?'/assets/pub.jpg':item.category==='Coffee'?'/assets/cafe.jpg':'/assets/flatbread.jpg')} alt="" loading="lazy"/><div className="dish-copy"><h3>{item.name}</h3><p>{item.desc}</p><b>₹{item.amount}</b></div>
+      {(item.image || item.id === 'brownie' || item.id === 'flatbread') && <img className="dish-image" src={item.image || `/assets/${item.id}.jpg`} alt="" loading="lazy"/>}<div className="dish-copy"><h3>{item.name}</h3><p>{item.desc}</p><b>₹{item.amount}</b></div>
       {stepper(item)}
     </article>);
   }

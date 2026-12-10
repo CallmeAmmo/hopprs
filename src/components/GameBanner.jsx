@@ -37,7 +37,7 @@ function WheelDialog({children, close}) {
   </dialog>;
 }
 
-export default function GameBanner({slug,table,revision,onChooseTable,onNeedReservation,hasReservation,onMenu,tab,roundId,navigate,onRewards}) {
+export default function GameBanner({slug,table,revision,onChooseTable,onNeedReservation,hasReservation,onMenu,tab,roundId,navigate,onRewards,venueImage,wheelImage}) {
   const [games,setGames] = useState([]);
   const [wheelId,setWheelId] = useState('');
   const [busy,setBusy] = useState(false);
@@ -72,6 +72,7 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   const game = wheelId ? wheel : beer;
   const {state,label,time} = timing(game,now);
   const spinning = game.kind==='spin';
+  const wheelProgress=Math.max(0,Math.min(wheel.beerUnits||0,wheelThreshold));
   async function action() {
     if (!hasReservation) { onNeedReservation(); return; }
     if (state==='upcoming' && !table) { onChooseTable(); return; }
@@ -103,17 +104,17 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   };
   return <>
     {tab!=='beer-run' ? <section className="game-strip gb-banner" aria-label="Today’s games">
-      <a href={'/c/'+slug+'/games/beer-run?round='+encodeURIComponent(beer.id)} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openBeer(beer.id);}}}>{tile(beer)}</a>
-      <button onClick={()=>openWheel(wheel.id)}>{tile(wheel)}</button>
+      <a style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}} href={'/c/'+slug+'/games/beer-run?round='+encodeURIComponent(beer.id)} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openBeer(beer.id);}}}>{tile(beer)}</a>
+      <button style={{'--guest-game-image':`url("${wheelImage||'/assets/brownie.jpg'}")`}} onClick={()=>openWheel(wheel.id)}>{tile(wheel)}</button>
     </section> : <section className="race-page gb-detail" aria-labelledby="race-title">
       <button className="race-back" onClick={()=>navigate('programme')}>‹ Tonight</button>
-      <header className="race-heading race-graphic"><div><small>{game.demoRound?'Practice round':'Today’s challenge'}</small><h1 id="race-title">Beer Run</h1></div><Beer size={36}/></header>
+      <header className="race-heading race-graphic" style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}}><div><small>{game.demoRound?'Practice round':'Today’s challenge'}</small><h1 id="race-title">Beer Run</h1></div><Beer size={36}/></header>
       <div className="race-clock"><div><small>{label}</small><strong>{time || 'Final standings'}</strong></div><span>{game.start} – {game.end} IST</span></div>
       <RoundChoice rounds={beerRounds} game={beer} onChange={openBeer}/>
       {controls}
       <h2>Table leaderboard</h2>
       <table><caption>{beer.leaderboard.length} enrolled tables · updates every 2 seconds</caption><thead><tr><th>Rank</th><th>Table</th><th>Beers ordered</th></tr></thead><tbody>
-        {beer.leaderboard.map(row=><tr key={row.table}><td>#{row.rank}</td><td>{row.table}{row.table===table?' · Yours':''}</td><td>{row.points}</td></tr>)}
+        {beer.leaderboard.map(row=><tr key={row.table}><td>#{row.rank}</td><td>{row.table}{row.table===table?' · Yours':''}</td><td><span>{row.points}</span><span className="race-points-meter" style={{'--points-width':`${beer.leaderboard[0]?.points?row.points/beer.leaderboard[0].points*100:0}%`}} aria-hidden="true"><i/></span></td></tr>)}
       </tbody></table>
       {!beer.leaderboard.length&&<p>No tables enrolled yet.</p>}
       {beer.winner && <p className="earned-reward">Table {beer.winner} wins 30% off one dessert.</p>}{reward}
@@ -125,13 +126,13 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
     </button>}
     {wheelId && hasReservation && table && <WheelDialog close={()=>setWheelId('')}>
       <small>{wheel.demoRound?'Practice round':'Today’s game'} · {wheel.start} – {wheel.end} IST</small>
-      <div className="wheel-graphic" aria-hidden="true"></div><h2 id="wheel-title">Spin the Wheel</h2><p>{label} {time}</p>
+      <div className="wheel-graphic" style={{'--guest-game-image':`url("${wheelImage||'/assets/brownie.jpg'}")`}} aria-hidden="true"></div><h2 id="wheel-title">Spin the Wheel</h2><p>{label} {time}</p>
       <RoundChoice rounds={wheelRounds} game={wheel} onChange={openWheel}/>
-      <div className="wheel-pointer" aria-hidden="true">▼</div>
+      <div className="wheel-pointer" aria-hidden="true"><span/></div>
       <div className="gb-wheel" style={{transform:'rotate('+(wheel.award?1035-wheelPercentages.indexOf(wheel.award.percent)*90:0)+'deg)'}}>
         {wheelPercentages.map(percent=><b key={percent}>{percent}%</b>)}
       </div>
-      <p><strong>{wheel.beerUnits} / {wheelThreshold} beers</strong> for your table this round</p>
+      <div className="wheel-progress"><div><span>Table progress</span><strong>{wheel.beerUnits} / {wheelThreshold} beers</strong></div><div className="wheel-progress-track" role="progressbar" aria-label="Beers ordered by your table" aria-valuemin={0} aria-valuemax={wheelThreshold} aria-valuenow={wheelProgress}><i style={{width:`${wheelProgress/wheelThreshold*100}%`}}/></div><small>{wheelProgress===wheelThreshold?'Milestone reached · your spin is ready':`${wheelThreshold-wheelProgress} more ${wheelThreshold-wheelProgress===1?'beer':'beers'} to unlock one spin`}</small></div>
       <p>Register before the start. Your table orders 10 beers during play to spin once for a discount on one dessert.</p>
       {controls}{reward}
       {state==='live' && wheel.registered && !wheel.award && <button className="play-action" disabled={busy||wheel.beerUnits<wheelThreshold} onClick={action}>Spin the wheel</button>}

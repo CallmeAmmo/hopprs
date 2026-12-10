@@ -11,6 +11,8 @@
 # Local test fixtures and UI captures
 /.guest-e2e-*
 /.tmp-*.png
+/.playwright-mcp/
+/artifacts/
 
 # Logs and operating system files
 *.log

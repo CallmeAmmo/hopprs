@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, ImagePlus, QrCode, Save, UploadCloud } from 'lucide-react';
+import { Button } from './ui/button.jsx';
 
 const routes = [
   ['booking', 'Existing booking'],
@@ -23,7 +24,7 @@ function readImage(event, onImage, path) {
 }
 
 export default function CampaignEditor({ campaign, campaigns, draft, dirty, version, versions=[], publicUrl, onSelect, onCreate, onChange, onImage, onSave, onPublish, onRollback, busy, onPath }) {
-  const [advanced, setAdvanced] = useState(true);
+  const [advanced, setAdvanced] = useState(false);
   const [qr,setQr]=useState('');
   const [copied,setCopied]=useState(false);
   const [showCreate,setShowCreate]=useState(false);
@@ -33,7 +34,7 @@ export default function CampaignEditor({ campaign, campaigns, draft, dirty, vers
   const area = (name, label, max, rows = 2) => <div className="editor-field" key={name}><label htmlFor={`field-${name}`}>{label}</label><textarea id={`field-${name}`} maxLength={max} rows={rows} value={draft[name] || ''} onChange={event => setField(onChange, name, event.target.value)}/></div>;
   return <aside className="editor-rail">
     <section className="work-panel campaign-picker"><div className="section-kicker">01 · CAMPAIGN DESIGN</div><h2>Choose a business goal</h2><p className="panel-intro">Start from one of the restaurant campaign concepts.</p><div className="campaign-choice-list">{campaigns.map(item => <button key={item.id} onClick={() => onSelect(item.id)} className={`campaign-choice ${item.id === campaign.id ? 'chosen' : ''}`}><span className="choice-glyph" style={{background:item.soft,color:item.accent}}>{item.glyph}</span><span className="choice-text"><b>{item.name}</b><small>{item.kind}</small></span>{item.id === campaign.id && <span className="choice-check"><Check size={13}/></span>}</button>)}</div><button className="create-campaign-button" onClick={()=>setShowCreate(value=>!value)}>＋ Create campaign from this goal</button>{showCreate&&<form className="create-campaign-form" onSubmit={event=>{event.preventDefault();if(newCampaignName.trim()){onCreate(newCampaignName.trim());setNewCampaignName('');setShowCreate(false);}}}><label htmlFor="newCampaignName">Campaign name</label><input id="newCampaignName" autoFocus maxLength={80} value={newCampaignName} onChange={event=>setNewCampaignName(event.target.value)} placeholder={`${campaign.name} · New campaign`}/><div><button type="button" onClick={()=>setShowCreate(false)}>Cancel</button><button type="submit" disabled={!newCampaignName.trim()}>Create</button></div></form>}<div className="objective-note"><b>{campaign.goal}</b><small>{campaign.promise}</small></div></section>
-    <section className="work-panel merchant-editor"><div className="section-kicker">02 · MERCHANT CONFIGURATION</div><div className="panel-title-row"><h2>Campaign content</h2><span className={`version-badge ${dirty?'draft-state':''}`}>{dirty?'Unpublished draft':version?`Published v${version}`:'Not published'}</span></div><div className="publish-actions"><button onClick={onSave} disabled={busy} className="secondary-action"><Save size={14}/> Save draft</button><button onClick={onPublish} disabled={busy} className="primary-action"><UploadCloud size={14}/> {busy?'Saving…':'Publish draft'}</button></div>
+    <section className="work-panel merchant-editor"><div className="section-kicker">02 · MERCHANT CONFIGURATION</div><div className="panel-title-row"><h2>Campaign content</h2><span className={`version-badge ${dirty?'draft-state':''}`}>{dirty?'Unpublished draft':version?`Published v${version}`:'Not published'}</span></div><div className="publish-actions"><Button variant="outline" onClick={onSave} disabled={busy} className="secondary-action"><Save size={14}/> Save draft</Button><Button onClick={onPublish} disabled={busy} className="primary-action"><UploadCloud size={14}/> {busy?'Saving…':'Publish draft'}</Button></div>
       <div className="published-share"><div><span className="section-kicker">PUBLISHED GUEST LINK</span><code>{version?publicUrl:'Publish this campaign to activate its guest link and QR code.'}</code>{version&&<button className="share-copy" onClick={async()=>{try{await navigator.clipboard.writeText(publicUrl);setCopied(true);window.setTimeout(()=>setCopied(false),1800);}catch{setCopied(false);}}}><Copy size={12}/>{copied?'Copied':'Copy link'}</button>}</div>{version&&qr&&<div className="qr-block"><img src={qr} alt="QR code for the published campaign"/><a href={qr} download={`${campaign.slug}-guest-qr.png`}><Download size={12}/> Download QR</a></div>}<QrCode className="share-icon" size={18}/></div>
       <div className="subsection-title">Venue information</div>
       <div className="editor-field"><label>Restaurant name</label><input maxLength={80} value={draft.venue} onChange={event=>onChange('venue',event.target.value)}/></div>

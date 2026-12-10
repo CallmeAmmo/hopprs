@@ -1,1 +1,3 @@
+@layer legacy {
 .public-guest-page>header small b{display:inline-block;background:#e3eee3;color:#44684b;border:1px solid #d0dfd1;padding:4px 6px;border-radius:6px;font-size:7px;letter-spacing:.1em;margin-right:5px}
+}

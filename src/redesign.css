@@ -1,0 +1,578 @@
+@reference "./tailwind.css";
+
+@layer components {
+  body {
+    @apply bg-ivory text-ink antialiased;
+  }
+
+  .guest-home {
+    @apply min-h-screen bg-ivory text-ink;
+  }
+
+  .guest-home-nav {
+    @apply sticky top-0 z-40 flex min-h-[68px] items-center justify-between border-b border-stone bg-ivory/95 px-5 backdrop-blur-md;
+    padding-inline: max(20px, calc((100vw - 1320px) / 2));
+  }
+
+  .guest-home-logo {
+    @apply text-2xl font-extrabold tracking-[-0.08em] text-forest no-underline;
+  }
+
+  .guest-home-logo span,
+  .studio-brand span,
+  .auth-brand span,
+  .public-guest-page header a span {
+    @apply text-copper;
+  }
+
+  .merchant-entry {
+    @apply inline-flex min-h-10 items-center gap-2 rounded-full border border-stone bg-surface px-4 text-sm font-semibold text-forest no-underline transition-colors hover:bg-forest hover:text-ivory;
+  }
+
+  .discovery-heading {
+    @apply mx-auto grid max-w-[1320px] gap-0 px-5 pt-7;
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.75fr);
+  }
+
+  .discovery-cover {
+    @apply relative flex min-h-[420px] items-end overflow-hidden rounded-l-[20px] bg-cover bg-center p-10 md:p-12;
+    background-position: center 54%;
+  }
+
+  .discovery-cover h1 {
+    @apply max-w-[590px] text-[clamp(3rem,6.1vw,5.25rem)] leading-[0.98] tracking-[-0.055em] text-white;
+    font-family: Georgia, 'Times New Roman', serif;
+    text-wrap: balance;
+  }
+
+  .discovery-cover h1 em {
+    color: #e9c49b;
+  }
+
+  .discovery-cover .discovery-eyebrow {
+    @apply text-ivory/85;
+  }
+
+  .discovery-copy p {
+    @apply mt-4 max-w-[390px] text-base leading-relaxed text-white/90;
+  }
+
+  .discovery-eyebrow,
+  .discovery-search-kicker {
+    @apply text-[10px] font-bold uppercase tracking-[0.18em] text-copper;
+  }
+
+  .discovery-search {
+    @apply flex flex-col justify-center rounded-r-[20px] bg-[#eeece3] p-8 md:p-10;
+  }
+
+  .discovery-search strong {
+    @apply mt-4 text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.08] tracking-[-0.04em] text-forest;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .discovery-search-copy {
+    @apply mt-3 max-w-[320px] text-sm leading-relaxed text-hopprs-muted;
+  }
+
+  .guest-search {
+    @apply mt-6 flex min-h-12 items-center gap-3 rounded-xl border border-stone bg-surface px-4 shadow-sm focus-within:border-copper focus-within:ring-2 focus-within:ring-copper/20;
+  }
+
+  .guest-search > span {
+    @apply text-xl text-copper;
+  }
+
+  .guest-search input {
+    @apply min-w-0 flex-1 border-0 bg-transparent text-[13px] text-ink outline-none placeholder:text-hopprs-muted;
+  }
+
+  .guest-home .guest-experiences {
+    @apply mx-auto max-w-[1320px] px-5 pb-14 pt-10;
+  }
+
+  .guest-section-head {
+    @apply mb-6 flex items-end justify-between gap-4;
+  }
+
+  .guest-section-head h2 {
+    @apply mt-2 text-3xl font-medium tracking-[-0.035em] text-forest;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .guest-section-head > span {
+    @apply whitespace-nowrap pb-1 text-sm text-hopprs-muted;
+  }
+
+  .restaurant-track {
+    @apply gap-4;
+  }
+
+  .restaurant-track .restaurant-card {
+    @apply h-[300px] overflow-hidden rounded-2xl border border-white/30 shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl;
+  }
+
+  .restaurant-card img {
+    @apply absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105;
+  }
+
+  .restaurant-card::before {
+    content: '';
+    @apply absolute inset-0 z-[1] bg-gradient-to-t from-[#10291f]/95 via-[#10291f]/20 to-transparent;
+  }
+
+  .restaurant-card > div {
+    @apply absolute inset-x-0 bottom-0 z-[2] p-5;
+  }
+
+  .restaurant-card small {
+    @apply inline-flex rounded-full bg-ivory/15 px-2.5 py-1 text-[10px] font-semibold text-ivory backdrop-blur-sm;
+  }
+
+  .restaurant-card h2 {
+    @apply mt-2 text-2xl font-medium leading-tight tracking-[-0.03em] text-white;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .restaurant-card span {
+    @apply mt-2 inline-flex text-xs font-semibold text-white/85;
+  }
+
+  .carousel-arrow {
+    @apply grid h-10 w-10 place-items-center rounded-full border border-white/50 bg-forest/85 text-2xl text-white shadow-md backdrop-blur transition hover:scale-105 hover:bg-forest;
+  }
+
+  .carousel-dots button {
+    @apply h-2.5 w-2.5 rounded-full border border-forest/50 bg-transparent transition aria-pressed:w-6 aria-pressed:bg-forest;
+  }
+
+  .guest-empty {
+    @apply rounded-2xl border border-stone bg-surface/70 p-8 text-center text-forest;
+  }
+
+  .auth-shell {
+    @apply grid min-h-screen place-items-center bg-ivory px-5 py-10;
+    grid-template-columns: 1fr;
+    background-image: radial-gradient(ellipse at 15% 15%, #dbe6d8 0, transparent 34%), radial-gradient(ellipse at 90% 90%, #ead9c9 0, transparent 30%);
+  }
+
+  .auth-card {
+    @apply w-full max-w-[460px] rounded-[28px] border border-stone/80 bg-surface px-7 py-8 shadow-[0_24px_80px_-34px_#183b3040] sm:px-10 sm:py-10;
+  }
+
+  .auth-brand {
+    @apply inline-block text-3xl font-extrabold tracking-[-0.08em] text-forest no-underline;
+  }
+
+  .auth-kicker {
+    @apply mt-10 text-[10px] font-bold uppercase tracking-[0.2em] text-copper;
+  }
+
+  .auth-card h1 {
+    @apply mt-3 text-[2.5rem] leading-[1.05] tracking-[-0.045em] text-forest;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .auth-copy {
+    @apply mt-3 text-sm leading-relaxed text-hopprs-muted;
+  }
+
+  .auth-card form {
+    @apply mt-7 gap-4;
+  }
+
+  .auth-card label {
+    @apply gap-2 text-xs font-semibold text-ink;
+  }
+
+  .auth-card input {
+    @apply h-12 rounded-xl border border-stone bg-ivory/40 px-3 text-sm text-ink transition placeholder:text-hopprs-muted focus:border-copper focus:outline-none focus:ring-2 focus:ring-copper/20;
+  }
+
+  .auth-submit {
+    @apply mt-2 w-full rounded-xl bg-forest text-ivory hover:bg-forest-deep;
+  }
+
+  .auth-switch {
+    @apply mt-5 w-full text-sm font-semibold text-forest underline-offset-4 hover:underline;
+  }
+
+  .auth-divider {
+    @apply my-5 text-[10px] font-semibold uppercase tracking-[0.15em] text-hopprs-muted;
+  }
+
+  .auth-demo {
+    @apply w-full justify-between rounded-xl border-stone px-4 py-3 text-forest;
+  }
+
+  .auth-foot {
+    @apply mt-6 block text-center text-xs text-hopprs-muted;
+  }
+
+  .studio-app {
+    @apply min-h-screen bg-[#f2f1e9] text-ink;
+  }
+
+  .studio-header {
+    @apply sticky top-0 z-30 flex min-h-16 items-center gap-4 bg-forest px-5 text-ivory shadow-md;
+  }
+
+  .studio-brand {
+    @apply text-2xl font-extrabold tracking-[-0.08em] text-ivory no-underline;
+  }
+
+  .studio-product {
+    @apply border-l border-white/20 pl-4;
+  }
+
+  .studio-product b {
+    @apply block text-sm font-semibold text-ivory;
+  }
+
+  .studio-product small {
+    @apply mt-0.5 block text-[11px] text-ivory/65;
+  }
+
+  .local-pill {
+    @apply rounded-full border border-white/20 bg-white/10 text-[9px] tracking-[0.12em] text-ivory/85;
+  }
+
+  .header-link {
+    @apply rounded-lg border border-white/25 bg-white/5 px-3 py-2 text-xs font-semibold text-ivory no-underline transition hover:bg-white/15;
+  }
+
+  .header-save {
+    @apply rounded-lg bg-ivory text-forest hover:bg-white;
+  }
+
+  .header-account {
+    @apply rounded-full border border-white/20 bg-white/10 text-ivory transition hover:bg-white/20;
+  }
+
+  .workspace-nav {
+    @apply sticky top-16 z-20 flex min-h-14 items-center gap-1 border-b border-stone bg-surface px-4 shadow-sm;
+  }
+
+  .workspace-nav > button {
+    @apply flex min-h-14 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-medium text-hopprs-muted transition hover:bg-ivory hover:text-forest;
+  }
+
+  .workspace-nav > button.active {
+    @apply border-forest bg-ivory/60 font-semibold text-forest;
+  }
+
+  .workspace-nav > span:last-child {
+    @apply text-xs text-hopprs-muted;
+  }
+
+  .studio-main {
+    @apply mx-auto w-full max-w-[1440px] px-5 py-8 lg:px-8;
+  }
+
+  .dashboard-page {
+    @apply space-y-6;
+  }
+
+  .dashboard-welcome h1 {
+    @apply mt-2 text-4xl font-medium leading-tight tracking-[-0.045em] text-forest;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .dashboard-welcome p {
+    @apply mt-2 text-sm text-hopprs-muted;
+  }
+
+  .dashboard-primary {
+    @apply rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-ivory shadow-sm transition hover:bg-forest-deep;
+  }
+
+  .dashboard-stats {
+    @apply gap-4;
+  }
+
+  .dashboard-stats article,
+  .dashboard-card {
+    @apply rounded-2xl border border-stone/80 bg-surface p-5 shadow-sm;
+  }
+
+  .dashboard-stats article > span {
+    @apply text-xs font-semibold uppercase tracking-[0.08em] text-hopprs-muted;
+  }
+
+  .dashboard-stats article > b {
+    @apply mt-3 block text-3xl font-semibold tracking-[-0.05em] text-forest;
+  }
+
+  .dashboard-stats article > small {
+    @apply mt-1 block text-xs text-hopprs-muted;
+  }
+
+  .dashboard-card h2 {
+    @apply mt-1 text-xl font-medium tracking-[-0.025em] text-forest;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .dashboard-campaigns > button {
+    @apply min-h-[68px] border-stone/70 px-1 transition hover:bg-ivory/70;
+  }
+
+  .dashboard-campaigns > button > span:nth-child(2) b {
+    @apply text-sm font-semibold text-ink;
+  }
+
+  .dashboard-campaigns > button > span:nth-child(2) small {
+    @apply mt-1 text-xs text-hopprs-muted;
+  }
+
+  .live-indicator {
+    @apply rounded-lg bg-[#eef4ec] px-3 py-2.5 text-xs text-forest;
+  }
+
+  .studio-footer {
+    @apply border-stone/80 text-xs text-hopprs-muted;
+  }
+
+  .studio-grid {
+    @apply grid items-start gap-6;
+    grid-template-columns: minmax(0, 1.12fr) minmax(340px, 0.88fr);
+  }
+
+  .editor-rail,
+  .ops-rail {
+    @apply grid min-w-0 gap-5;
+  }
+
+  .work-panel {
+    @apply rounded-2xl border border-stone/80 bg-surface p-5 shadow-sm md:p-6;
+  }
+
+  .work-panel h2 {
+    @apply text-xl font-medium tracking-[-0.03em] text-forest;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .section-kicker {
+    @apply text-[10px] font-bold uppercase tracking-[0.16em] text-copper;
+  }
+
+  .panel-intro {
+    @apply mt-1 text-sm leading-relaxed text-hopprs-muted;
+  }
+
+  .campaign-choice {
+    @apply rounded-xl border-stone/80 transition hover:border-forest/40 hover:bg-ivory/60;
+  }
+
+  .campaign-choice.chosen {
+    @apply border-forest bg-[#f0f5ef] shadow-none;
+  }
+
+  .objective-note {
+    @apply rounded-xl border border-[#dce7d7] bg-[#f1f5ed] p-4 text-forest;
+  }
+
+  .merchant-editor .editor-field label,
+  .image-editor > div:first-child b {
+    @apply text-xs font-semibold text-ink;
+  }
+
+  .merchant-editor .editor-field input,
+  .merchant-editor .editor-field textarea,
+  .merchant-editor .editor-field select,
+  .create-campaign-form input,
+  .override-fields input,
+  .override-fields select {
+    @apply min-h-11 rounded-lg border border-stone bg-white px-3 text-sm text-ink transition focus:border-copper focus:outline-none focus:ring-2 focus:ring-copper/20;
+  }
+
+  .merchant-editor .editor-field textarea {
+    @apply py-2.5;
+  }
+
+  .subsection-title {
+    @apply border-stone/70 text-xs font-bold uppercase tracking-[0.1em] text-forest;
+  }
+
+  .published-share,
+  .image-editor,
+  .item-editor {
+    @apply rounded-xl border-stone/80 bg-[#faf9f4];
+  }
+
+  .publish-actions .primary-action {
+    @apply rounded-lg bg-forest text-ivory hover:bg-forest-deep;
+  }
+
+  .publish-actions .secondary-action {
+    @apply rounded-lg border-stone text-forest hover:bg-ivory;
+  }
+
+  .advanced-toggle {
+    @apply rounded-lg border-y border-stone/80 py-4 text-sm font-semibold text-forest;
+  }
+
+  .storyboard-grid button {
+    @apply min-h-10 rounded-lg border border-stone bg-white text-xs font-medium text-forest transition hover:border-copper hover:bg-ivory;
+  }
+
+  .guest-column {
+    @apply min-w-0;
+    position: sticky;
+    top: 9rem;
+  }
+
+  .column-heading {
+    @apply mb-3 text-xs text-hopprs-muted;
+  }
+
+  .preview-legend {
+    @apply mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-hopprs-muted;
+  }
+
+  .preview-panel,
+  .control-panel,
+  .decision-panel,
+  .results-panel {
+    @apply rounded-2xl border border-stone/80 bg-surface shadow-sm;
+  }
+
+  .phase-control-grid button {
+    @apply rounded-xl border-stone bg-white transition hover:border-copper hover:bg-ivory;
+  }
+
+  .phase-control-grid button.current {
+    @apply border-forest bg-[#eef4ec] text-forest shadow-none;
+  }
+
+  .pause-campaign {
+    @apply rounded-xl bg-[#f8eee8] text-[#8b452f] transition hover:bg-[#f2e1d7];
+  }
+
+  .pause-campaign.resume {
+    @apply bg-[#eaf2e8] text-forest hover:bg-[#dce9d9];
+  }
+
+  .ops-switch-row {
+    @apply border-stone/70 py-3 text-sm text-ink;
+  }
+
+  .verify-demo {
+    @apply rounded-lg border-stone text-forest transition hover:bg-ivory;
+  }
+
+  .decision-list > div,
+  .result-grid > div {
+    @apply border-stone/70;
+  }
+
+  .metric-key {
+    @apply rounded-lg bg-[#f3f1e8] text-xs text-forest;
+  }
+
+  .public-guest-page {
+    @apply min-h-screen bg-ivory;
+  }
+
+  .public-guest-page > header {
+    @apply sticky top-0 z-30 border-b border-stone bg-ivory/95 px-5 py-4 backdrop-blur;
+  }
+
+  .public-guest-page > header a {
+    @apply text-xl font-extrabold tracking-[-0.08em] text-forest no-underline;
+  }
+
+  .public-guest-page > header small {
+    @apply text-xs font-medium text-hopprs-muted;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    @apply outline-2 outline-offset-2 outline-copper;
+  }
+}
+
+@media (min-width: 1100px) {
+  .merchant-editor .advanced-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  .merchant-editor .advanced-fields > .subsection-title,
+  .merchant-editor .advanced-fields > .schedule-editor-row,
+  .merchant-editor .advanced-fields > .editor-hint,
+  .merchant-editor .advanced-fields > .editor-field:has(textarea) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 851px) {
+  .guest-home-nav { height: 72px; }
+}
+
+@media (max-width: 850px) {
+  .discovery-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
+    padding-inline: 16px;
+    padding-top: 18px;
+  }
+
+  .discovery-cover { min-height: 350px; padding: 28px; }
+  .discovery-search { padding: 24px; }
+  .studio-header { gap: 10px; padding-inline: 14px; }
+  .studio-product small { display: none; }
+  .local-pill { display: none; }
+  .studio-grid { grid-template-columns: minmax(0, 1fr) minmax(290px, 0.9fr); gap: 14px; }
+  .work-panel { padding: 16px; }
+}
+
+@media (max-width: 650px) {
+  .guest-home-nav { min-height: 60px; padding-inline: 16px; }
+  .merchant-entry { min-height: 38px; padding-inline: 12px; font-size: 12px; }
+  .discovery-heading { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 14px; }
+  .discovery-cover { min-height: 300px; border-radius: 18px 18px 0 0; padding: 24px; }
+  .discovery-cover h1 { max-width: 440px; font-size: clamp(2.75rem, 10vw, 4rem); }
+  .discovery-copy p { max-width: 300px; font-size: 14px; }
+  .discovery-search { border-radius: 0 0 18px 18px; padding: 22px; }
+  .discovery-search strong { margin-top: 10px; font-size: 1.75rem; }
+  .discovery-search-copy { font-size: 13px; }
+  .guest-home .guest-experiences { padding: 28px 14px 40px; }
+  .guest-section-head h2 { font-size: 1.75rem; }
+  .restaurant-carousel { --card-width: min(84%, 340px); }
+  .restaurant-track .restaurant-card { height: 255px; }
+  .auth-card { border-radius: 22px; padding: 28px 22px; }
+  .auth-kicker { margin-top: 32px; }
+  .auth-card h1 { font-size: 2.15rem; }
+  .studio-header { min-height: 60px; }
+  .studio-brand { font-size: 1.35rem; }
+  .studio-product { display: none; }
+  .header-link { display: none; }
+  .header-save { min-height: 36px; padding-inline: 10px; font-size: 11px; }
+  .workspace-nav { top: 60px; min-height: 52px; gap: 0; overflow-x: auto; padding-inline: 8px; }
+  .workspace-nav > button { min-height: 52px; flex: 1 0 auto; justify-content: center; padding-inline: 10px; font-size: 12px; }
+  .workspace-nav > span:last-child { display: none; }
+  .studio-main { padding: 20px 14px; }
+  .dashboard-welcome h1 { font-size: 2rem; }
+  .dashboard-welcome { align-items: flex-start; flex-direction: column; }
+  .dashboard-primary { min-height: 44px; }
+  .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dashboard-stats article { padding: 14px; }
+  .dashboard-stats article > b { font-size: 1.7rem; }
+  .dashboard-lower { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-card { padding: 16px; }
+  .studio-grid { grid-template-columns: minmax(0, 1fr); }
+  .guest-column { position: static; grid-row: 1; }
+  .editor-rail { grid-row: 2; }
+  .column-heading { margin-top: 2px; }
+  .work-panel { border-radius: 16px; padding: 15px; }
+  .campaign-choice { min-height: 58px; }
+  .publish-actions { grid-template-columns: 1fr 1fr; }
+  .publish-actions button { min-height: 42px; padding-inline: 8px; font-size: 11px; }
+  .storyboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-layout { grid-template-columns: minmax(0, 1fr); }
+  .ops-rail { grid-template-columns: minmax(0, 1fr); }
+  .results-panel .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

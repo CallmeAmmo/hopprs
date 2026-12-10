@@ -1,3 +1,4 @@
+@layer legacy {
 :root {
   color-scheme: light;
   --hopprs-forest: #183b30;
@@ -169,4 +170,5 @@ body { color: var(--hopprs-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
 }

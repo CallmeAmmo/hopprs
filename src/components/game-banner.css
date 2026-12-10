@@ -1,3 +1,4 @@
+@layer legacy {
 .gb {margin:10px 0 16px;color:#203a31;line-height:1.45}
 .gb-banner {display:flex;align-items:center;justify-content:space-between;gap:7px;border-radius:14px;overflow:hidden;background-size:cover;background-position:center 48%;color:white;min-height:104px;padding:12px 14px}
 .gb-open {display:grid;text-align:left;color:inherit;background:none;border:0;gap:3px;padding:0;flex:1}
@@ -95,3 +96,4 @@
 .service-visits {display:grid;gap:8px;margin:14px 0}
 .service-visits article {display:flex;align-items:center;gap:14px;padding:10px;border:1px solid #d9e1d8;border-radius:8px}
 .service-visits article span {margin-left:auto}.service-visits button {border:1px solid #bacbbd;background:white;padding:7px;border-radius:7px}
+}
