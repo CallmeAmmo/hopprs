@@ -64,15 +64,19 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   },[refresh,revision,table]);
   const beerRounds = games.filter(g=>g.kind==='relay');
   const wheelRounds = games.filter(g=>g.kind==='spin');
+  const previewGames = games.filter(g=>g.kind==='preview');
   const available = games.find(g=>g.award && !g.award.redeemed && (!g.award.table || g.award.table===table));
   const beer = beerRounds.find(g=>g.id===roundId) || beerRounds[0];
   const wheel = wheelRounds.find(g=>g.id===wheelId) || wheelRounds[0];
-  if (!beer || !wheel) return <aside role="status" className="gb-placeholder">{loadError||'Loading today’s games…'}</aside>;
+  const previewImage = { 'table-trivia':'/assets/community.jpg', 'music-bingo':'/assets/tonight-live-band.jpg', 'mystery-draw':'/assets/gala.jpg', 'last-call-draw':'/assets/tonight-afterhours.jpg' };
+  if (!beer && !wheel && previewGames.length) return <section className={`game-strip gb-banner game-count-${Math.min(6,previewGames.length)}`} aria-label="Game previews">{previewGames.map(game=><div className="demo-game-tile" key={game.id} style={{'--guest-game-image':`url("${previewImage[game.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{game.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}</section>;
+  if (!games.length) return null;
+  if (tab==='beer-run'&&!beer) return <aside role="status" className="gb-placeholder">Beer Run is not currently available at this restaurant.</aside>;
   const now = tick + offset;
-  const game = wheelId ? wheel : beer;
+  const game = wheelId && wheel ? wheel : (beer || wheel);
   const {state,label,time} = timing(game,now);
   const spinning = game.kind==='spin';
-  const wheelProgress=Math.max(0,Math.min(wheel.beerUnits||0,wheelThreshold));
+  const wheelProgress=Math.max(0,Math.min(wheel?.beerUnits||0,wheelThreshold));
   async function action() {
     if (!hasReservation) { onNeedReservation(); return; }
     if (state==='upcoming' && !table) { onChooseTable(); return; }
@@ -102,10 +106,13 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
       <strong>{round.title}</strong><small>{clock.label} {clock.time}</small><small>{round.start} – {round.end} IST</small>
     </span><ChevronRight className="tile-arrow" size={17}/></>;
   };
+  const lineupCount = [beer, wheel, ...previewGames].filter(Boolean).length;
+  const lineupClass = `game-count-${Math.min(6,lineupCount)}`;
   return <>
-    {tab!=='beer-run' ? <section className="game-strip gb-banner" aria-label="Today’s games">
-      <a style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}} href={'/c/'+slug+'/games/beer-run?round='+encodeURIComponent(beer.id)} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openBeer(beer.id);}}}>{tile(beer)}</a>
-      <button style={{'--guest-game-image':`url("${wheelImage||'/assets/brownie.jpg'}")`}} onClick={()=>openWheel(wheel.id)}>{tile(wheel)}</button>
+    {tab!=='beer-run' ? <section className={`game-strip gb-banner ${lineupClass}`} aria-label="Today’s games">
+      {beer&&<a style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}} href={'/c/'+slug+'/games/beer-run?round='+encodeURIComponent(beer.id)} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openBeer(beer.id);}}}>{tile(beer)}</a>}
+      {wheel&&<button style={{'--guest-game-image':`url("${wheelImage||'/assets/brownie.jpg'}")`}} onClick={()=>openWheel(wheel.id)}>{tile(wheel)}</button>}
+      {previewGames.map(preview=><div className="demo-game-tile" key={preview.id} style={{'--guest-game-image':`url("${previewImage[preview.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{preview.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}
     </section> : <section className="race-page gb-detail" aria-labelledby="race-title">
       <button className="race-back" onClick={()=>navigate('programme')}>‹ Tonight</button>
       <header className="race-heading race-graphic" style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}}><div><small>{game.demoRound?'Practice round':'Today’s challenge'}</small><h1 id="race-title">Beer Run</h1></div><Beer size={36}/></header>
@@ -124,7 +131,7 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
     {tab!=='beer-run' && available && <button className="available-prize" onClick={()=>menu('Dessert')}>
       {available.title} · {available.award.percent}% off one {available.award.dessertName} <ArrowUpRight size={14}/>
     </button>}
-    {wheelId && hasReservation && table && <WheelDialog close={()=>setWheelId('')}>
+    {wheelId && wheel && hasReservation && table && <WheelDialog close={()=>setWheelId('')}>
       <small>{wheel.demoRound?'Practice round':'Today’s game'} · {wheel.start} – {wheel.end} IST</small>
       <div className="wheel-graphic" style={{'--guest-game-image':`url("${wheelImage||'/assets/brownie.jpg'}")`}} aria-hidden="true"></div><h2 id="wheel-title">Spin the Wheel</h2><p>{label} {time}</p>
       <RoundChoice rounds={wheelRounds} game={wheel} onChange={openWheel}/>
