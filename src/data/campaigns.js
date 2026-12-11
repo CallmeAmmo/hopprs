@@ -68,6 +68,7 @@ export const campaigns = campaignIds.map(id => {
       bookingUrl: '',
       menuUrl: '',
       times: item.times.map(row => [...row]),
+      tonightPlacement: { feature: false, programme: false, experiences: true, featureCount: 1 },
       items: [{ ...item.primaryItem }, { ...item.other }],
       question: item.question,
       choices: [...item.choices],

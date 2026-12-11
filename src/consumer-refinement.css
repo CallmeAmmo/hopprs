@@ -385,3 +385,4 @@
     .public-guest-shell .tonight-programme-page > .tonight-programme li img,.public-guest-shell .tonight-programme-page > .tonight-programme li:first-child img { width: 90px; height: 82px; min-height: 0; }
   }
 }
+@media(min-width:701px){.public-guest-shell .game-strip.gb-banner{margin-bottom:38px}}
