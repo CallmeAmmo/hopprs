@@ -135,6 +135,7 @@
 @media(max-width:600px){.guest-home .discovery-heading:before{inset:16px 16px 0;border-radius:15px}}
 .tonight-reservation-actions {display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .tonight-reservation-actions button {flex:1 1 200px;justify-content:center;margin:0}
+.tonight-reservation-actions .reservation-complete{flex:1 1 200px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:42px;padding:8px 12px;border:1px solid #d7e5d7;border-radius:8px;background:#f1f7f0;color:#315d3d;text-align:center;font-size:11px}.tonight-reservation-actions .reservation-complete small{color:#718174;font-size:9px}
 .table-invitation {margin:16px 0;padding:16px;border:1px solid #d8e3d7;border-radius:14px;background:#f6f8f2}
 .table-invitation h2 {font:500 21px Georgia,serif;margin:0;color:#294631}
 .table-invitation p {font-size:13px;color:#5b6e5d;margin:6px 0 12px}

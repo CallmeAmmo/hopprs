@@ -11,6 +11,7 @@ import { preview } from 'vite';
 const root = resolve('.');
 const fixture = await mkdtemp(join(root, '.guest-e2e-'));
 const apiPort = Number(process.env.HOPPRS_TEST_API_PORT || 4187);
+const reservationDate = new Date(Date.now()+7*24*60*60*1000).toISOString().slice(0,10);
 const clock = time => writeFile(join(fixture, 'time'), String(Date.parse('2026-12-09T10:' + time + 'Z')));
 let api, web, browser, page;
 try {
@@ -45,7 +46,7 @@ try {
     await hostPage.goto(origin+'/c/the-lantern-terrace');
     await hostPage.getByRole('button',{name:'Venue',exact:true}).click();
     await hostPage.getByRole('button',{name:'Book a reservation'}).click();
-    await hostPage.locator('#reservation-date').fill('2026-12-10');
+    await hostPage.locator('#reservation-date').fill(reservationDate);
     await hostPage.getByRole('button',{name:'Confirm reservation'}).click();
     const reservationText=await hostPage.locator('.reservation-confirmed').innerText();
     const reservationId=reservationText.match(/RSV-[A-F0-9-]+/)[0];
@@ -101,8 +102,12 @@ try {
   await firstGuest.get(path+'/session');
   const publicGames=(await (await firstGuest.get(path+'/games')).json()).games;
   assert.equal((await firstGuest.post(path+'/games/register',{data:{gameId:publicGames[0].id,table:'T9'}})).status(),403);
-  await firstGuest.post(path+'/reservation',{data:{date:'2026-12-10',time:'19:00'}});
-  const visitA=await joinVisit(firstGuest,'Aman'), visitB=await joinVisit(secondGuest,'Priya');
+  const reservationResponse=await firstGuest.post(path+'/reservation',{data:{date:reservationDate,time:'19:00'}});
+  const reservationId=(await reservationResponse.json()).reservation.id;
+  const visitA=await joinVisit(firstGuest,'Aman');
+  const joined=(await secondGuest.post(path+'/reservation-join',{data:{reservationId,name:'Priya'}}));
+  assert.equal(joined.status(),200);
+  const visitB=(await joined.json()).visit;
   assert.equal(visitA.id,visitB.id);
   const people=(await (await firstGuest.get(path+'/orders')).json()).visit.members;
   assert.deepEqual(people.map(member=>member.name).sort(),['Aman','Priya']);
@@ -150,7 +155,7 @@ try {
   };
   const checkout = async () => {
     await tab('Cart').click();
-    await page.getByRole('button',{name:/Place demo order/}).click();
+    await page.getByRole('button',{name:/Place order/}).click();
     await page.locator('.order-confirmation h2').waitFor();
     return page.locator('.order-confirmation h2').innerText();
   };
@@ -178,7 +183,7 @@ try {
   await page.getByRole('button',{name:'Close',exact:true}).click();
   await tab('Venue').click();
   await page.getByRole('button',{name:'Book a reservation',exact:true}).click();
-  await page.locator('#reservation-date').fill('2026-12-10');
+  await page.locator('#reservation-date').fill(reservationDate);
   await page.getByRole('button',{name:'Confirm reservation'}).click();
   await page.getByRole('navigation',{name:'Guest navigation'}).getByRole('button',{name:/Tonight/}).click();
   const strip = page.getByRole('region',{name:'Today’s games'});
@@ -230,7 +235,7 @@ try {
   await other.goto(venueUrl);
   await other.getByRole('button',{name:'Venue',exact:true}).click();
   await other.getByRole('button',{name:'Book a reservation',exact:true}).click();
-  await other.locator('#reservation-date').fill('2026-12-10');
+  await other.locator('#reservation-date').fill(reservationDate);
   await other.getByRole('button',{name:'Confirm reservation'}).click();
   await other.getByRole('navigation',{name:'Guest navigation'}).getByRole('button',{name:/Tonight/}).click();
   await openRace(other);

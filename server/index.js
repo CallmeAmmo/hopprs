@@ -209,6 +209,91 @@ const server = createServer(async (req, res) => {
       }
       return json(res, 405, { error: 'Method not allowed.' });
     }
+    if (url.pathname === '/api/workspace/table-orders' || (parts[0]==='api'&&parts[1]==='workspace'&&((parts[2]==='orders'&&parts[3])||(parts[2]==='reservations'&&parts[3])))) {
+      const actor=await currentUser(req);
+      if(!actor)return json(res,401,{error:'Sign in to manage this workspace.'});
+      const workspaceId=actor.workspace.id;
+      if(req.method==='GET'&&url.pathname==='/api/workspace/table-orders'){
+        const state=await readStore();
+        const campaignIds=new Set(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(item=>item.id));
+        const orders=(state.orders||[]).filter(order=>campaignIds.has(order.campaignId)).map(({sessionId,requestId,...safe})=>safe);
+        const campaigns=new Map(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(item=>[item.id,item]));
+        const visits=(state.tableVisits||[]).filter(visit=>campaignIds.has(visit.campaignId)).map(visit=>{
+          const campaign=campaigns.get(visit.campaignId);
+          const members=Object.values(campaign?.guestSessions||{}).filter(guest=>guest.tableVisitId===visit.id).map(guest=>({name:guest.name||'Guest',reservationId:guest.reservation?.id||null}));
+          return {...visit,members};
+        });
+        const reservations=[];
+        for(const campaign of campaigns.values())for(const guest of Object.values(campaign.guestSessions||{}))if(guest.reservation){
+          const visit=(state.tableVisits||[]).find(item=>item.id===guest.tableVisitId);
+          reservations.push({id:guest.reservation.id,campaignId:campaign.id,venue:campaign.draft?.venue||campaign.venue,name:guest.name||'Guest',date:guest.reservation.date,time:guest.reservation.time,createdAt:guest.reservation.createdAt,table:visit&&!visit.pending?visit.table:'',settledAt:visit?.settledAt||null,visitStatus:visit?.settledAt?'paid':visit?.closedAt?'cleared':visit&&!visit.pending?'seated':'booked'});
+        }
+        const catalogByCampaign=Object.fromEntries(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(campaign=>{
+          const featured=(campaign.published?.content?.items||campaign.draft?.items||[]).map((item,index)=>[`featured-${index}`,item.name,Number((item.price?.match(/[\d,]+/)||['0'])[0].replaceAll(',',''))||0,item.desc,'Featured']);
+          return [campaign.id,[...menuForCampaign(campaign),...featured].map(([id,name,price,description,category])=>({id,name,price,description,category}))];
+        }));
+        reservations.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+        return json(res,200,{orders,visits,reservations,catalogByCampaign});
+      }
+      if(req.method==='POST'&&parts[2]==='reservations'&&parts[3]&&parts[4]==='assign-table'){
+        const input=await readBody(req);
+        const table=typeof input.table==='string'?input.table.trim().toUpperCase():'';
+        if(!/^[A-Z0-9 -]{1,24}$/.test(table))return json(res,400,{error:'Enter a valid table number.'});
+        const result=await updateStore(state=>{
+          const campaigns=state.campaigns.filter(item=>item.workspaceId===workspaceId);
+          let campaign,owner;
+          for(const item of campaigns){const match=Object.values(item.guestSessions||{}).find(guest=>guest.reservation?.id===parts[3]);if(match){campaign=item;owner=match;break;}}
+          if(!campaign||!owner)return {error:'Reservation not found in this workspace.',status:404};
+          state.tableVisits||=[];
+          let visit=state.tableVisits.find(row=>row.id===owner.tableVisitId&&row.campaignId===campaign.id);
+          if(visit?.closedAt)return {error:'This reservation has already been cleared.',status:409};
+          const occupied=state.tableVisits.find(row=>row.campaignId===campaign.id&&row.table?.toUpperCase()===table&&!row.closedAt&&!row.pending&&row.id!==visit?.id);
+          if(occupied)return {error:`${table} is already occupied. Choose another table.`,status:409};
+          if(!visit){
+            visit={id:randomUUID(),campaignId:campaign.id,slug:campaign.slug,table,pending:false,assignedByMerchant:true,openedAt:new Date().toISOString(),closedAt:null};
+            state.tableVisits.push(visit);
+            owner.tableVisitId=visit.id;
+          }else{
+            visit.table=table;
+            visit.pending=false;
+            visit.assignedByMerchant=true;
+            for(const order of state.orders||[])if(order.visitId===visit.id)order.table=table;
+          }
+          return {reservationId:parts[3],visitId:visit.id,table:visit.table};
+        });
+        return result.error?json(res,result.status,result):json(res,200,{assignment:result});
+      }
+      if(req.method==='PATCH'&&parts[2]==='orders'&&parts.length===4){
+        const input=await readBody(req);
+        const cancel=input.cancel===true;
+        if(!cancel&&!Array.isArray(input.items))return json(res,400,{error:'Provide corrected menu items.'});
+        const result=await updateStore(state=>{
+          const campaignIds=new Set(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(item=>item.id));
+          const order=(state.orders||[]).find(item=>item.id===parts[3]&&campaignIds.has(item.campaignId));
+          if(!order)return {error:'Order not found.',status:404};
+          if(order.status==='demo_cancelled')return {error:'This order has already been cancelled.',status:409};
+          const before={items:order.items.map(item=>({...item})),subtotal:order.subtotal,total:order.total,status:order.status};
+          if(cancel){order.status='demo_cancelled';order.total=0;order.subtotal=0;}
+          else{
+            if(input.items.length>30||!input.items.length||input.items.some(line=>!line||typeof line.id!=='string'||!Number.isInteger(line.quantity)||line.quantity<0||line.quantity>20)||!input.items.some(line=>line.quantity>0))return {error:'Keep at least one item, with quantities from 0 to 20.',status:400};
+            const campaign=state.campaigns.find(item=>item.id===order.campaignId);
+            const featured=(campaign.published?.content?.items||campaign.draft?.items||[]).map((item,index)=>[`featured-${index}`,item.name,Number((item.price?.match(/[\d,]+/)||['0'])[0].replaceAll(',',''))||0,item.desc,'Featured']);
+            const allowed=new Map([...menuForCampaign(campaign),...featured].map(([id,name,price,description,category])=>[id,{id,name,price,description,category}]));
+            if(input.items.some(line=>!allowed.has(line.id)))return {error:'Choose items from this restaurant menu.',status:400};
+            order.items=input.items.flatMap((line,index)=>{if(!line.quantity)return [];const old=before.items[index];return [{...allowed.get(line.id),quantity:line.quantity,options:old?.id===line.id?old.options||[]:[],note:old?.id===line.id?old.note||'':''}];});
+            order.subtotal=order.items.reduce((sum,item)=>sum+item.price*item.quantity,0);
+            if(order.discount)order.discount={...order.discount,amount:Math.min(order.discount.amount||0,order.subtotal)};
+            order.total=Math.max(0,order.subtotal-(order.discount?.amount||0));
+            order.status='demo_corrected';
+          }
+          order.updatedAt=new Date().toISOString();
+          order.edits=[...(order.edits||[]),{at:order.updatedAt,by:actor.id,before,after:{items:order.items.map(item=>({...item})),subtotal:order.subtotal,total:order.total,status:order.status}}];
+          const {sessionId,requestId,...safe}=order;return {order:safe};
+        });
+        return result.error?json(res,result.status,result):json(res,200,result);
+      }
+      return json(res,405,{error:'Method not allowed.'});
+    }
     if(req.method==='POST'&&url.pathname==='/api/auth/demo') {
       const {token}=await createSession('demo-workspace','demo-owner','owner',true);setAuthCookie(res,token);
       const state=await readStore();return json(res,200,{authenticated:true,user:{id:'demo-owner',name:'Demo owner',email:'demo@hopprs.local',role:'owner'},workspace:state.workspaces.find(item=>item.id==='demo-workspace')});
@@ -325,8 +410,14 @@ const server = createServer(async (req, res) => {
         const visit=await updateStore(store=>{
           store.tableVisits ||= [];
           const record=store.campaigns.find(c=>c.id===campaign.id);
-          const prior=store.tableVisits.find(v=>v.id===record.guestSessions?.[sessionId]?.tableVisitId && v.slug===campaign.slug && v.pending && !v.closedAt);
+          const existingGuest=record.guestSessions?.[sessionId];
+          const prior=store.tableVisits.find(v=>v.id===existingGuest?.tableVisitId && v.slug===campaign.slug && v.pending && !v.closedAt);
+          const reservationVisit=prior&&Object.values(record.guestSessions||{}).some(member=>member.tableVisitId===prior.id&&member.reservation);
+          if(!existingGuest?.reservation&&!reservationVisit)return {error:'Book or join a reservation before choosing a table.',status:403};
+          const merchantAssigned=store.tableVisits.find(v=>v.id===existingGuest?.tableVisitId&&v.slug===campaign.slug&&v.assignedByMerchant&&!v.closedAt);
+          if(merchantAssigned&&merchantAssigned.table!==table)return {error:'The restaurant assigned your table. Ask staff if it needs to be changed.',status:409};
           let current=store.tableVisits.find(v=>v.slug===campaign.slug && v.table===table && !v.closedAt);
+          if(merchantAssigned)current=merchantAssigned;
           if(prior && current && prior.id!==current.id) return {error:'This table is already in use. Ask the restaurant for another table.'};
           if(prior){prior.table=table;prior.pending=false;current=prior;}
           if(!current){current={id:randomUUID(),campaignId:campaign.id,slug:campaign.slug,table,openedAt:new Date().toISOString(),closedAt:null};store.tableVisits.push(current);}
@@ -392,7 +483,7 @@ const server = createServer(async (req, res) => {
         const orders=(state.orders||[]).filter(order=>order.slug===parts[2] && (visit ? order.visitId===visit.id : !guest?.tableVisitId && order.sessionId===sessionId && !order.visitId)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
         const hasReservation=!!guest?.reservation || !!(visit && Object.values(state.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).some(person=>person.tableVisitId===visit.id && person.reservation));
         const members=visit?Object.entries(state.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).filter(([,member])=>member.tableVisitId===visit.id && member.name).map(([id,member])=>({name:member.name,isYou:id===sessionId})):[];
-        return json(res,200,{orders,hasReservation,billedTotal:orders.reduce((sum,order)=>sum+order.total,0),visit:visit?{id:visit.id,table:visit.table,pending:!!visit.pending,name:guest.name,members}:null,currency:'INR'});
+        return json(res,200,{orders,hasReservation,billedTotal:orders.reduce((sum,order)=>sum+order.total,0),visit:visit?{id:visit.id,table:visit.table,pending:!!visit.pending,assignedByMerchant:!!visit.assignedByMerchant,name:guest.name,members}:null,currency:'INR'});
       }
       if (parts[3] === 'games') {
         const sessionId = guestSession(req,res);
@@ -473,8 +564,8 @@ const server = createServer(async (req, res) => {
     const visibleState=await readStore();if(!visibleState.campaigns.some(item=>item.id===parts[2]&&item.workspaceId===actor.workspace.id))return json(res,404,{error:'Campaign not found'});
     const id = parts[2];
     if(req.method==='POST' && parts[3]==='table-visits' && parts[4] && parts[5]==='close'){
-      const closed=await updateStore(store=>{const visit=(store.tableVisits||[]).find(v=>v.id===parts[4] && v.campaignId===id);if(!visit)return null;if(!visit.closedAt)visit.closedAt=new Date().toISOString();return visit;});
-      return closed?json(res,200,{closed:true}):json(res,404,{error:'Table visit not found'});
+      const closed=await updateStore(store=>{const visit=(store.tableVisits||[]).find(v=>v.id===parts[4] && v.campaignId===id);if(!visit)return null;if(!visit.closedAt){visit.settledAt=new Date().toISOString();visit.settledBy=actor.id;visit.settledTotal=(store.orders||[]).filter(order=>order.visitId===visit.id).reduce((sum,order)=>sum+order.total,0);visit.closedAt=visit.settledAt;}return visit;});
+      return closed?json(res,200,{closed:true,visit:closed}):json(res,404,{error:'Table visit not found'});
     }
     if(req.method==='GET' && parts[3]==='service'){
       const campaign=visibleState.campaigns.find(item=>item.id===id);
