@@ -7,8 +7,8 @@ const money=value=>`₹${Number(value||0).toLocaleString('en-IN')}`;
 const time=value=>new Date(value).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 
 export default function TableOrders({workspaceId}){
-  const [data,setData]=useState(null),[error,setError]=useState(''),[selectedId,setSelectedId]=useState(''),[editing,setEditing]=useState(null),[draftItems,setDraftItems]=useState([]),[busy,setBusy]=useState(false),[showClosed,setShowClosed]=useState(false);
-  async function refresh(){try{const result=await api.tableOrders();setData(result);setError('');}catch(err){setError(err.message);}}
+  const [data,setData]=useState(null),[error,setError]=useState(''),[selectedId,setSelectedId]=useState(''),[editing,setEditing]=useState(null),[draftItems,setDraftItems]=useState([]),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[showClosed,setShowClosed]=useState(false);
+  async function refresh(){setRefreshing(true);try{const result=await api.tableOrders();setData(result);setError('');}catch(err){setError(err.message);}finally{setRefreshing(false);}}
   useEffect(()=>{setData(null);setSelectedId('');setEditing(null);refresh();const timer=setInterval(refresh,8000);return()=>clearInterval(timer);},[workspaceId]);
   const tables=useMemo(()=>{
     if(!data)return [];
@@ -25,7 +25,7 @@ export default function TableOrders({workspaceId}){
   async function save(order){setBusy(true);try{await api.correctOrder(order.id,{items:draftItems});setEditing(null);await refresh();}catch(err){setError(err.message);}finally{setBusy(false);}}
   async function cancel(order){if(!window.confirm(`Cancel order ${order.id}? Its total will become ₹0 for this demo visit.`))return;setBusy(true);try{await api.correctOrder(order.id,{cancel:true});setEditing(null);await refresh();}catch(err){setError(err.message);}finally{setBusy(false);}}
   return <section className="table-orders-page">
-    <div className="table-orders-heading"><div><span className="section-kicker">RESTAURANT SERVICE</span><h1>Tables & orders</h1><p>See placed guest orders by table and correct demo orders when needed.</p></div><button type="button" className="table-orders-refresh" onClick={refresh}><RefreshCw size={15}/> Refresh</button></div>
+    <div className="table-orders-heading"><div><span className="section-kicker">RESTAURANT SERVICE</span><h1>Tables & orders</h1><p>See placed guest orders by table and correct demo orders when needed.</p></div><button type="button" className="table-orders-refresh" onClick={refresh} disabled={refreshing} aria-busy={refreshing} aria-label={refreshing?'Refreshing table orders':'Refresh table orders'}><RefreshCw className={refreshing?'is-spinning':''} size={15}/> Refresh</button></div>
     <div className="table-orders-summary"><div><span>Open tables</span><b>{activeCount}</b></div><div><span>Orders recorded</span><b>{data?.orders.length||0}</b></div><div><span>Current table totals</span><b>{money(tables.filter(table=>!table.closedAt).reduce((sum,table)=>sum+table.total,0))}</b></div></div>
     <div className="table-orders-toolbar"><h2>Tables</h2><label><input type="checkbox" checked={showClosed} onChange={event=>setShowClosed(event.target.checked)}/> Show closed visits</label></div>
     {error&&<p className="table-orders-error" role="alert">{error}</p>}

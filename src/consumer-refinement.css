@@ -386,3 +386,4 @@
   }
 }
 @media(min-width:701px){.public-guest-shell .game-strip.gb-banner{margin-bottom:38px}}
+.order-confirmation-items{display:grid;gap:4px;margin:10px 0;color:#52665a;font-size:10px}

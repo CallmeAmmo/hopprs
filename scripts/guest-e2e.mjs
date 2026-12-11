@@ -102,8 +102,12 @@ try {
   await firstGuest.get(path+'/session');
   const publicGames=(await (await firstGuest.get(path+'/games')).json()).games;
   assert.equal((await firstGuest.post(path+'/games/register',{data:{gameId:publicGames[0].id,table:'T9'}})).status(),403);
-  await firstGuest.post(path+'/reservation',{data:{date:reservationDate,time:'19:00'}});
-  const visitA=await joinVisit(firstGuest,'Aman'), visitB=await joinVisit(secondGuest,'Priya');
+  const reservationResponse=await firstGuest.post(path+'/reservation',{data:{date:reservationDate,time:'19:00'}});
+  const reservationId=(await reservationResponse.json()).reservation.id;
+  const visitA=await joinVisit(firstGuest,'Aman');
+  const joined=(await secondGuest.post(path+'/reservation-join',{data:{reservationId,name:'Priya'}}));
+  assert.equal(joined.status(),200);
+  const visitB=(await joined.json()).visit;
   assert.equal(visitA.id,visitB.id);
   const people=(await (await firstGuest.get(path+'/orders')).json()).visit.members;
   assert.deepEqual(people.map(member=>member.name).sort(),['Aman','Priya']);
@@ -151,7 +155,7 @@ try {
   };
   const checkout = async () => {
     await tab('Cart').click();
-    await page.getByRole('button',{name:/Place demo order/}).click();
+    await page.getByRole('button',{name:/Place order/}).click();
     await page.locator('.order-confirmation h2').waitFor();
     return page.locator('.order-confirmation h2').innerText();
   };

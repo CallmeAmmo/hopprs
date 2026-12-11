@@ -371,7 +371,10 @@ const server = createServer(async (req, res) => {
         const visit=await updateStore(store=>{
           store.tableVisits ||= [];
           const record=store.campaigns.find(c=>c.id===campaign.id);
-          const prior=store.tableVisits.find(v=>v.id===record.guestSessions?.[sessionId]?.tableVisitId && v.slug===campaign.slug && v.pending && !v.closedAt);
+          const existingGuest=record.guestSessions?.[sessionId];
+          const prior=store.tableVisits.find(v=>v.id===existingGuest?.tableVisitId && v.slug===campaign.slug && v.pending && !v.closedAt);
+          const reservationVisit=prior&&Object.values(record.guestSessions||{}).some(member=>member.tableVisitId===prior.id&&member.reservation);
+          if(!existingGuest?.reservation&&!reservationVisit)return {error:'Book or join a reservation before choosing a table.',status:403};
           let current=store.tableVisits.find(v=>v.slug===campaign.slug && v.table===table && !v.closedAt);
           if(prior && current && prior.id!==current.id) return {error:'This table is already in use. Ask the restaurant for another table.'};
           if(prior){prior.table=table;prior.pending=false;current=prior;}
