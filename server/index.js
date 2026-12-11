@@ -209,6 +209,52 @@ const server = createServer(async (req, res) => {
       }
       return json(res, 405, { error: 'Method not allowed.' });
     }
+    if (url.pathname === '/api/workspace/table-orders' || (parts[0]==='api'&&parts[1]==='workspace'&&parts[2]==='orders'&&parts[3])) {
+      const actor=await currentUser(req);
+      if(!actor)return json(res,401,{error:'Sign in to manage this workspace.'});
+      const workspaceId=actor.workspace.id;
+      if(req.method==='GET'&&url.pathname==='/api/workspace/table-orders'){
+        const state=await readStore();
+        const campaignIds=new Set(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(item=>item.id));
+        const orders=(state.orders||[]).filter(order=>campaignIds.has(order.campaignId)).map(({sessionId,requestId,...safe})=>safe);
+        const visits=(state.tableVisits||[]).filter(visit=>campaignIds.has(visit.campaignId));
+        const catalogByCampaign=Object.fromEntries(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(campaign=>{
+          const featured=(campaign.published?.content?.items||campaign.draft?.items||[]).map((item,index)=>[`featured-${index}`,item.name,Number((item.price?.match(/[\d,]+/)||['0'])[0].replaceAll(',',''))||0,item.desc,'Featured']);
+          return [campaign.id,[...menuForCampaign(campaign),...featured].map(([id,name,price,description,category])=>({id,name,price,description,category}))];
+        }));
+        return json(res,200,{orders,visits,catalogByCampaign});
+      }
+      if(req.method==='PATCH'&&parts[2]==='orders'&&parts.length===4){
+        const input=await readBody(req);
+        const cancel=input.cancel===true;
+        if(!cancel&&!Array.isArray(input.items))return json(res,400,{error:'Provide corrected menu items.'});
+        const result=await updateStore(state=>{
+          const campaignIds=new Set(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(item=>item.id));
+          const order=(state.orders||[]).find(item=>item.id===parts[3]&&campaignIds.has(item.campaignId));
+          if(!order)return {error:'Order not found.',status:404};
+          if(order.status==='demo_cancelled')return {error:'This order has already been cancelled.',status:409};
+          const before={items:order.items.map(item=>({...item})),subtotal:order.subtotal,total:order.total,status:order.status};
+          if(cancel){order.status='demo_cancelled';order.total=0;order.subtotal=0;}
+          else{
+            if(input.items.length>30||!input.items.length||input.items.some(line=>!line||typeof line.id!=='string'||!Number.isInteger(line.quantity)||line.quantity<0||line.quantity>20)||!input.items.some(line=>line.quantity>0))return {error:'Keep at least one item, with quantities from 0 to 20.',status:400};
+            const campaign=state.campaigns.find(item=>item.id===order.campaignId);
+            const featured=(campaign.published?.content?.items||campaign.draft?.items||[]).map((item,index)=>[`featured-${index}`,item.name,Number((item.price?.match(/[\d,]+/)||['0'])[0].replaceAll(',',''))||0,item.desc,'Featured']);
+            const allowed=new Map([...menuForCampaign(campaign),...featured].map(([id,name,price,description,category])=>[id,{id,name,price,description,category}]));
+            if(input.items.some(line=>!allowed.has(line.id)))return {error:'Choose items from this restaurant menu.',status:400};
+            order.items=input.items.flatMap((line,index)=>{if(!line.quantity)return [];const old=before.items[index];return [{...allowed.get(line.id),quantity:line.quantity,options:old?.id===line.id?old.options||[]:[],note:old?.id===line.id?old.note||'':''}];});
+            order.subtotal=order.items.reduce((sum,item)=>sum+item.price*item.quantity,0);
+            if(order.discount)order.discount={...order.discount,amount:Math.min(order.discount.amount||0,order.subtotal)};
+            order.total=Math.max(0,order.subtotal-(order.discount?.amount||0));
+            order.status='demo_corrected';
+          }
+          order.updatedAt=new Date().toISOString();
+          order.edits=[...(order.edits||[]),{at:order.updatedAt,by:actor.id,before,after:{items:order.items.map(item=>({...item})),subtotal:order.subtotal,total:order.total,status:order.status}}];
+          const {sessionId,requestId,...safe}=order;return {order:safe};
+        });
+        return result.error?json(res,result.status,result):json(res,200,result);
+      }
+      return json(res,405,{error:'Method not allowed.'});
+    }
     if(req.method==='POST'&&url.pathname==='/api/auth/demo') {
       const {token}=await createSession('demo-workspace','demo-owner','owner',true);setAuthCookie(res,token);
       const state=await readStore();return json(res,200,{authenticated:true,user:{id:'demo-owner',name:'Demo owner',email:'demo@hopprs.local',role:'owner'},workspace:state.workspaces.find(item=>item.id==='demo-workspace')});
