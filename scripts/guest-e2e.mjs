@@ -46,6 +46,7 @@ try {
     await hostPage.goto(origin+'/c/the-lantern-terrace');
     await hostPage.getByRole('button',{name:'Venue',exact:true}).click();
     await hostPage.getByRole('button',{name:'Book a reservation'}).click();
+    await hostPage.locator('#reservation-name').fill('Host');
     await hostPage.locator('#reservation-date').fill(reservationDate);
     await hostPage.getByRole('button',{name:'Confirm reservation'}).click();
     const reservationText=await hostPage.locator('.reservation-confirmed').innerText();
@@ -102,7 +103,7 @@ try {
   await firstGuest.get(path+'/session');
   const publicGames=(await (await firstGuest.get(path+'/games')).json()).games;
   assert.equal((await firstGuest.post(path+'/games/register',{data:{gameId:publicGames[0].id,table:'T9'}})).status(),403);
-  const reservationResponse=await firstGuest.post(path+'/reservation',{data:{date:reservationDate,time:'19:00'}});
+  const reservationResponse=await firstGuest.post(path+'/reservation',{data:{name:'Aman',date:reservationDate,time:'19:00'}});
   const reservationId=(await reservationResponse.json()).reservation.id;
   const visitA=await joinVisit(firstGuest,'Aman');
   const joined=(await secondGuest.post(path+'/reservation-join',{data:{reservationId,name:'Priya'}}));
@@ -183,6 +184,7 @@ try {
   await page.getByRole('button',{name:'Close',exact:true}).click();
   await tab('Venue').click();
   await page.getByRole('button',{name:'Book a reservation',exact:true}).click();
+  await page.locator('#reservation-name').fill('Game guest');
   await page.locator('#reservation-date').fill(reservationDate);
   await page.getByRole('button',{name:'Confirm reservation'}).click();
   await page.getByRole('navigation',{name:'Guest navigation'}).getByRole('button',{name:/Tonight/}).click();
@@ -235,6 +237,7 @@ try {
   await other.goto(venueUrl);
   await other.getByRole('button',{name:'Venue',exact:true}).click();
   await other.getByRole('button',{name:'Book a reservation',exact:true}).click();
+  await other.locator('#reservation-name').fill('Guest two');
   await other.locator('#reservation-date').fill(reservationDate);
   await other.getByRole('button',{name:'Confirm reservation'}).click();
   await other.getByRole('navigation',{name:'Guest navigation'}).getByRole('button',{name:/Tonight/}).click();

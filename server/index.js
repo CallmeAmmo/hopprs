@@ -226,7 +226,7 @@ const server = createServer(async (req, res) => {
         const reservations=[];
         for(const campaign of campaigns.values())for(const guest of Object.values(campaign.guestSessions||{}))if(guest.reservation){
           const visit=(state.tableVisits||[]).find(item=>item.id===guest.tableVisitId);
-          reservations.push({id:guest.reservation.id,campaignId:campaign.id,venue:campaign.draft?.venue||campaign.venue,name:guest.name||'Guest',date:guest.reservation.date,time:guest.reservation.time,createdAt:guest.reservation.createdAt,table:visit&&!visit.pending?visit.table:'',settledAt:visit?.settledAt||null,visitStatus:visit?.settledAt?'paid':visit?.closedAt?'cleared':visit&&!visit.pending?'seated':'booked'});
+          reservations.push({id:guest.reservation.id,campaignId:campaign.id,venue:campaign.draft?.venue||campaign.venue,name:guest.reservation.name||guest.name||'Guest',date:guest.reservation.date,time:guest.reservation.time,createdAt:guest.reservation.createdAt,table:visit&&!visit.pending?visit.table:'',settledAt:visit?.settledAt||null,visitStatus:visit?.settledAt?'paid':visit?.closedAt?'cleared':visit&&!visit.pending?'seated':'booked'});
         }
         const catalogByCampaign=Object.fromEntries(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(campaign=>{
           const featured=(campaign.published?.content?.items||campaign.draft?.items||[]).map((item,index)=>[`featured-${index}`,item.name,Number((item.price?.match(/[\d,]+/)||['0'])[0].replaceAll(',',''))||0,item.desc,'Featured']);
@@ -430,6 +430,8 @@ const server = createServer(async (req, res) => {
       }
       if(req.method==='POST' && parts[3]==='reservation') {
         const input=await readBody(req);
+        const name=typeof input.name==='string'?input.name.trim():'';
+        if(!name||name.length>60)return json(res,400,{error:'Enter your name for the reservation.'});
         if(typeof input.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return json(res,400,{error:'Choose a valid reservation time.'});
         const date = input.date;
         const parsed = typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date+'T00:00:00Z') : null;
@@ -440,7 +442,8 @@ const server = createServer(async (req, res) => {
           record.guestSessions ||= {};
           const guest=record.guestSessions[sessionId] ||= {createdAt:new Date().toISOString()};
           if(guest.reservation) return guest.reservation;
-          guest.reservation={id:'RSV-'+randomUUID().toUpperCase(),date,time:input.time,createdAt:new Date().toISOString()};
+          guest.name=name;
+          guest.reservation={id:'RSV-'+randomUUID().toUpperCase(),name,date,time:input.time,createdAt:new Date().toISOString()};
           return guest.reservation;
         });
         return json(res,201,{reservation});
