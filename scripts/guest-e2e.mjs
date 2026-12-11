@@ -164,11 +164,11 @@ try {
   const checkWidth = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal overflow on ' + page.url());
   await page.goto(origin);
   await page.locator('.restaurant-card').nth(7).waitFor();
-  assert.equal(await page.locator('.restaurant-card').count(),8);
+  assert.equal(await page.locator('.restaurant-card').count(),16);
   const urls = await page.locator('.restaurant-card').evaluateAll(cards => cards.map(card=>card.href));
-  await page.getByPlaceholder('Search restaurants or experiences').fill('Afterhours');
-  assert.equal(await page.locator('.restaurant-card').count(),1);
-  await page.locator('.restaurant-card').click();
+  await page.getByPlaceholder('Search restaurants or experiences').fill('HOPPRS Sample Restaurant');
+  assert.equal(await page.locator('.restaurant-card').count(),8);
+  await page.goto(origin+'/c/afterhours-social');
   const venueUrl = page.url();
   const spectatorGames=await (await page.request.get(origin+'/api/public/afterhours-social/games')).json();
   assert.equal((await page.request.post(origin+'/api/public/afterhours-social/games/register',{data:{gameId:spectatorGames.games[0].id,table:'T1'}})).status(),403);

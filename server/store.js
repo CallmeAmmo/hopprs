@@ -8,6 +8,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.resolve(here, '../data');
 const databasePath = path.join(dataDir, 'hopprs-local.json');
 const backupPath = path.join(dataDir, 'hopprs-local.backup.json');
+const demoWorkspaces = [
+  {id:'demo-workspace',name:'HOPPRS Sample Restaurant',slug:'sample'},
+  {id:'demo-workspace-two',name:'HOPPRS Demo Restaurant',slug:'sample-two'},
+];
 let writeQueue = Promise.resolve();
 let initPromise;
 let migrationPromise;
@@ -36,11 +40,31 @@ async function atomicWrite(value) {
 }
 
 function initialState() {
+  const now=new Date().toISOString();
+  const sampleCampaigns=demoWorkspaces.flatMap((workspace,workspaceIndex)=>seeds.map(seed=>{
+    const campaign=structuredClone(seed);
+    const id=workspaceIndex===0?seed.id:`demo-${seed.id}`;
+    const venueSlug=workspace.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+    campaign.id=id;
+    campaign.workspaceId=workspace.id;
+    campaign.isSample=true;
+    campaign.name=`${workspace.name} · ${seed.name}`;
+    campaign.slug=workspaceIndex===0?seed.slug:`${venueSlug}-${seed.id}`;
+    campaign.venue=workspace.name;
+    campaign.draft.venue=workspace.name;
+    const published={version:1,publishedAt:now,content:structuredClone(campaign.draft)};
+    campaign.published=published;
+    campaign.versions=[published];
+    campaign.events=[];
+    campaign.guestSessions={};
+    campaign.operationsHistory=[];
+    return campaign;
+  }));
   return {
-    schemaVersion: 12,
-    workspaces:[{id:'demo-workspace',name:'HOPPRS Sample Restaurant',slug:'sample',createdAt:new Date().toISOString()}],
+    schemaVersion: 14,
+    workspaces:demoWorkspaces.map(workspace=>({...workspace,createdAt:now})),
     users:[],sessions:[],orders:[],games:{spins:[],relay:[],registrations:[]},
-    campaigns: seeds.map(campaign => { const published={version:1,publishedAt:new Date().toISOString(),content:structuredClone(campaign.draft)};return { ...campaign, workspaceId:'demo-workspace', published, versions:[published], events: [], guestSessions: {}, operationsHistory: [], isSample:true }; }),
+    campaigns:sampleCampaigns,
   };
 }
 
@@ -70,7 +94,7 @@ export async function readStore() {
     try { state=await ongoing; }
     finally { if(recoveryPromise===ongoing)recoveryPromise=undefined; }
   }
-  if (state.schemaVersion !== 12) {
+  if (state.schemaVersion !== 14) {
     if (!migrationPromise) migrationPromise = (async () => {
       const fresh = initialState();
       if (!state.schemaVersion) {
@@ -84,6 +108,8 @@ export async function readStore() {
           const normalizeVersion=version=>({...version,content:{...seed.draft,...(version.content||{})}});
           const versions=(old.versions|| (old.published?[old.published]:[])).map(normalizeVersion);
           const merged={ ...seed, ...old, workspaceId:old.workspaceId||'demo-workspace', draft: { ...seed.draft, ...(old.draft || {}) }, published:old.published?normalizeVersion(old.published):null, operations: { ...seed.operations, ...(old.operations || {}) }, events: old.events || [], versions, guestSessions: old.guestSessions || {}, operationsHistory: old.operationsHistory || [] };
+          const demoWorkspace=demoWorkspaces.find(workspace=>workspace.id===merged.workspaceId);
+          if(merged.isSample&&demoWorkspace){merged.venue=demoWorkspace.name;merged.draft.venue=demoWorkspace.name;if(merged.published)merged.published.content.venue=demoWorkspace.name;merged.versions=merged.versions.map(version=>({...version,content:{...version.content,venue:demoWorkspace.name}}));}
           if(merged.workspaceId==='demo-workspace'&&!merged.published){const published={version:1,publishedAt:new Date().toISOString(),content:structuredClone(merged.draft)};merged.published=published;merged.versions=[published];}
           if(merged.workspaceId==='demo-workspace'){
             merged.isSample=true;
@@ -94,8 +120,10 @@ export async function readStore() {
           }
           return merged;
         });
-        fresh.archivedCampaigns = [...(state.archivedCampaigns || []), ...oldById.values()];
-        fresh.workspaces=state.workspaces?.length?state.workspaces:fresh.workspaces;
+        fresh.archivedCampaigns = state.archivedCampaigns || [];
+        fresh.campaigns.push(...[...oldById.values()].filter(item=>!fresh.campaigns.some(seed=>seed.id===item.id)));
+        const oldWorkspaces=state.workspaces||[];
+        fresh.workspaces=[...fresh.workspaces.map(workspace=>oldWorkspaces.find(old=>old.id===workspace.id)||workspace),...oldWorkspaces.filter(old=>!fresh.workspaces.some(workspace=>workspace.id===old.id))];
       fresh.users=state.users||[];
         fresh.orders=state.orders||[];
         fresh.tableVisits=state.tableVisits||[];

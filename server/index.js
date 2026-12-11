@@ -328,8 +328,8 @@ const server = createServer(async (req, res) => {
         const template=state.campaigns.find(item=>item.id===input.templateId&&item.workspaceId===actor.workspace.id)||(!hasWorkspaceCampaigns?seeds.find(item=>item.id===input.templateId):null);
         if(!template)return null;
         const copy=structuredClone(template);const id=randomUUID();
-        const venueSlug=(copy.draft.venue||copy.venue).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
-        copy.id=id;copy.workspaceId=actor.workspace.id;copy.isSample=false;copy.name=name;copy.slug=`${venueSlug}-${randomUUID().slice(0,6)}`;copy.published=null;copy.versions=[];copy.events=[];copy.guestSessions={};copy.operationsHistory=[];
+        const venue=actor.workspace.name;const venueSlug=venue.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+        copy.id=id;copy.workspaceId=actor.workspace.id;copy.isSample=false;copy.name=name;copy.slug=`${venueSlug}-${randomUUID().slice(0,6)}`;copy.venue=venue;copy.draft.venue=venue;copy.published=null;copy.versions=[];copy.events=[];copy.guestSessions={};copy.operationsHistory=[];
         copy.operations={phase:'preview',paused:false,sold:false,rush:false,quota:false,signals:false,verified:false,reason:'New campaign',expiresAt:null,updatedAt:new Date().toISOString()};
         copy.createdAt=new Date().toISOString();state.campaigns.push(copy);return copy;
       });
