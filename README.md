@@ -11,6 +11,8 @@ npm run dev
 
 Open `http://localhost:5173/`. Create a workspace with your email and a password (12 characters minimum), or choose **Explore the sample restaurant workspace**. The command starts the web app and API together. Workspaces, password hashes, campaigns, published versions, operational controls, and interaction events are saved in `data/hopprs-local.json` on this computer. Sign-in uses an HTTP-only session cookie, and management APIs restrict campaigns to the signed-in workspace.
 
+The super-admin demo account is `superadmin@hopprs.local` with password `superadmin`. On a fresh local database, run `npm run create:superadmin` once. The Render start command provisions this account automatically; set `HOPPRS_SUPERADMIN_PASSWORD` in Render to change its password.
+
 ## Free Render demo
 
 The repository includes a `render.yaml` Blueprint for a free Render web service. In Render, choose **New → Blueprint**, connect this repository, and deploy the `hopprs-demo` service. Render runs `npm ci && npm run build` and then starts the Node server, which serves both the built frontend and `/api` from the same origin. The service redeploys automatically when the connected branch changes.
