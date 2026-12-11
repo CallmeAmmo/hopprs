@@ -136,10 +136,11 @@
   .public-guest-shell .table-select-card { width: min(500px, 100%); }
   .public-guest-shell .table-modal-close { position: absolute; top: 14px; right: 14px; }
 
-  .public-guest-shell .game-strip.gb-banner { margin: -30px calc(clamp(20px, 5vw, 72px) * -1) 30px; border: 0; border-bottom: 1px solid #dcd6c9; border-radius: 0; background: #183b30; }
-  .public-guest-shell .game-strip > a, .public-guest-shell .game-strip > button { min-height: 116px; padding: 22px clamp(20px, 5vw, 70px); }
+  .public-guest-shell .game-strip.gb-banner { margin: -30px calc(clamp(20px, 5vw, 72px) * -1) 30px; border: 0; border-radius: 0; background: transparent; }
+  .public-guest-shell .game-strip > :is(a,button,.demo-game-tile) { min-height: 116px; padding: 22px clamp(20px, 5vw, 70px); }
   .public-guest-shell .game-strip > a { background-image: linear-gradient(90deg, #10291fe8, #10291f8a), var(--guest-game-image, url('/assets/pub.jpg')); background-position: center 54%; }
   .public-guest-shell .game-strip > button { background-image: linear-gradient(90deg, #261c18d9, #261c1877), var(--guest-game-image, url('/assets/brownie.jpg')); background-position: center 55%; }
+  .public-guest-shell .game-strip > .demo-game-tile { background-image: linear-gradient(90deg, #10291fe8, #10291f8a), var(--guest-game-image, url('/assets/pub.jpg')); background-position: center 54%; background-size: cover; }
   .public-guest-shell .game-mark { width: 42px; height: 42px; border-color: #e5b98e80; border-radius: 50%; }
   .public-guest-shell .game-mark svg { width: 20px; height: 20px; }
   .public-guest-shell .tile-text strong { font-size: clamp(22px, 2.7vw, 32px); }
@@ -209,7 +210,7 @@
     .public-guest-shell .tonight-programme li.programme-text-only { display: block; padding: 14px 0 14px 16px; border-left: 2px solid #a66b45; }
     .public-guest-shell .tonight-programme li h2 { font-size: 22px; }
     .public-guest-shell .game-strip.gb-banner { margin: -20px -17px 22px; }
-    .public-guest-shell .game-strip > a, .public-guest-shell .game-strip > button { min-height: 94px; padding: 14px 12px; }
+    .public-guest-shell .game-strip > :is(a,button,.demo-game-tile) { min-height: 94px; padding: 14px 12px; }
     .public-guest-shell .game-mark { display: none; }
     .public-guest-shell .tile-text strong { font-size: clamp(17px, 4.7vw, 23px); }
     .public-guest-shell .tile-text small { font-size: 9px; }

@@ -45,6 +45,8 @@ export const api = {
   rollback: (id, version) => request(`/campaigns/${id}/rollback`, { method: 'POST', body: JSON.stringify({ version }) }),
   operationsHistory: id => request(`/campaigns/${id}/operations-history`),
   events: id => request(`/campaigns/${id}/events`),
+  workspaceGames: () => request('/workspace/games'),
+  saveWorkspaceGames: games => request('/workspace/games', { method: 'PUT', body: JSON.stringify({ games }) }),
   guestSession: slug => request(`/public/${encodeURIComponent(slug)}/session`),
   guestAction: (slug, action, choice) => request(`/public/${encodeURIComponent(slug)}/actions`, { method: 'POST', body: JSON.stringify({ action, choice }) }),
 };

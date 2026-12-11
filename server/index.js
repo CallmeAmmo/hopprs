@@ -7,6 +7,7 @@ import { campaigns as seeds, phases } from '../src/data/campaigns.js';
 import { publicCampaign, readStore, updateStore } from './store.js';
 import { menuForCampaign } from '../src/data/menus.js';
 import {gameAction,todayGames,redeemReward} from './rounds.js';
+import { workspaceGameCatalog } from '../src/data/games.js';
 
 const isHosted = Boolean(process.env.PORT);
 const port = Number(process.env.PORT || process.env.HOPPRS_API_PORT || 4174);
@@ -140,6 +141,10 @@ function adminCampaign(campaign) {
   const {events,guestSessions,operationsHistory,...safe}=campaign;
   return {...safe,eventCount:events?.length||0};
 }
+function workspaceGameSettings(state, campaign) {
+  const workspace = state.workspaces.find(item => item.id === campaign.workspaceId);
+  return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] !== false]));
+}
 
 async function expireOperations(campaignId) {
   const snapshot=await readStore();
@@ -163,6 +168,24 @@ const server = createServer(async (req, res) => {
     if(req.method==='GET'&&url.pathname==='/api/auth/me') {
       const user=await currentUser(req);
       return json(res,200,user?{authenticated:true,user:{id:user.id,name:user.name,email:user.email,role:user.role},workspace:user.workspace}:{authenticated:false});
+    }
+    if (url.pathname === '/api/workspace/games') {
+      const actor = await currentUser(req);
+      if (!actor) return json(res, 401, { error: 'Sign in to manage this workspace.' });
+      const defaults = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, true]));
+      if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) } });
+      if (req.method === 'PUT') {
+        const input = await readBody(req);
+        if (!input.games || workspaceGameCatalog.some(game => typeof input.games[game.key] !== 'boolean')) return json(res, 400, { error: 'Choose whether each restaurant game is available.' });
+        const saved = await updateStore(state => {
+          const workspace = state.workspaces.find(item => item.id === actor.workspace.id);
+          if (!workspace) return null;
+          workspace.games = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, input.games[game.key]]));
+          return workspace.games;
+        });
+        return saved ? json(res, 200, { games: saved }) : json(res, 404, { error: 'Workspace not found.' });
+      }
+      return json(res, 405, { error: 'Method not allowed.' });
     }
     if(req.method==='POST'&&url.pathname==='/api/auth/demo') {
       const {token}=await createSession('demo-workspace','demo-owner','owner',true);setAuthCookie(res,token);
@@ -356,13 +379,15 @@ const server = createServer(async (req, res) => {
         const hasReservation=!!visit && Object.values(gameState.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).some(person=>person.tableVisitId===visit.id && person.reservation);
         const canParticipate=hasReservation && !visit.pending && !!member?.name;
         if (req.method === 'GET') {
-          const games=todayGames(gameState,campaign,canParticipate?visit.id:'').map(game=>game.kind==='spin' && !canParticipate ? {...game,registered:false,registeredTable:undefined,beerUnits:undefined,award:null} : game);
+          const settings=workspaceGameSettings(gameState,campaign);
+          const games=todayGames(gameState,campaign,canParticipate?visit.id:'').filter(game=>game.kind==='relay'?settings.beerRun:settings.spinWheel).map(game=>game.kind==='spin' && !canParticipate ? {...game,registered:false,registeredTable:undefined,beerUnits:undefined,award:null} : game);
+          for(const preview of workspaceGameCatalog.filter(game=>game.kind==='preview'&&settings[game.key])) games.push({id:preview.id,title:preview.title,kind:'preview',status:'coming-soon'});
           if (parts[4]==='relay') return json(res,200,{leaderboard:games.find(g=>g.id===url.searchParams.get('gameId'))?.leaderboard||[]});
           return json(res,200,{games,serverTime:Date.now()});
         }
         const input=await readBody(req);
         if(!canParticipate) return json(res,403,{error:'Book or join a reservation, then join its table to participate.'});
-        const result=await updateStore(store=>{const currentGuest=store.campaigns.find(c=>c.id===campaign.id)?.guestSessions?.[sessionId];const active=(store.tableVisits||[]).find(v=>v.id===currentGuest?.tableVisitId && v.id===visit.id && !v.closedAt);if(!active) throw Object.assign(new Error('This table visit has closed.'),{status:409});const reserved=Object.values(store.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).some(person=>person.tableVisitId===active.id && person.reservation);if(!reserved || active.pending || !currentGuest?.name)throw Object.assign(new Error('Book or join a reservation, then join its table to participate.'),{status:403});return gameAction(store,campaign,active.id,parts[4],{...input,table:active.table});});
+        const result=await updateStore(store=>{const currentGuest=store.campaigns.find(c=>c.id===campaign.id)?.guestSessions?.[sessionId];const active=(store.tableVisits||[]).find(v=>v.id===currentGuest?.tableVisitId && v.id===visit.id && !v.closedAt);if(!active) throw Object.assign(new Error('This table visit has closed.'),{status:409});const reserved=Object.values(store.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).some(person=>person.tableVisitId===active.id && person.reservation);if(!reserved || active.pending || !currentGuest?.name)throw Object.assign(new Error('Book or join a reservation, then join its table to participate.'),{status:403});const settings=workspaceGameSettings(store,campaign);const requested=todayGames(store,campaign,active.id).find(game=>game.id===input.gameId);if(!requested||(requested.kind==='relay'&&!settings.beerRun)||(requested.kind==='spin'&&!settings.spinWheel))throw Object.assign(new Error('This game is currently unavailable to play at this restaurant.'),{status:409});return gameAction(store,campaign,active.id,parts[4],{...input,table:active.table});});
         return json(res,200,result);
       }
       if(req.method==='POST' && parts[3]==='actions') {
@@ -432,7 +457,8 @@ const server = createServer(async (req, res) => {
       const campaign=visibleState.campaigns.find(item=>item.id===id);
       const orders=visibleState.orders.filter(row=>row.campaignId===id)
         .map(({sessionId,requestId,...receipt})=>receipt).reverse();
-      const rounds=todayGames(visibleState,campaign,'').filter(g=>g.type==='beer-run');
+      const settings=workspaceGameSettings(visibleState,campaign);
+      const rounds=todayGames(visibleState,campaign,'').filter(g=>g.kind==='relay'&&settings.beerRun);
       return json(res,200,{orders,rounds,visits:(visibleState.tableVisits||[]).filter(v=>v.campaignId===id && !v.closedAt)});
     }
     let result;
