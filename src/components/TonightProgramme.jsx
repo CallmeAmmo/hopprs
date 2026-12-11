@@ -80,7 +80,7 @@ function overlapsBetween(slots) {
   return overlaps;
 }
 
-export default function TonightProgramme({ slots = [], venueImage, sample, venueName, performances = [], onSelectPerformance }) {
+export default function TonightProgramme({ slots = [], venueImage, sample, venueName, placement = { feature:false, programme:false, experiences:true }, performances = [], onSelectPerformance }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!performances.length) return undefined;
@@ -116,13 +116,13 @@ export default function TonightProgramme({ slots = [], venueImage, sample, venue
   const overlaps = overlapsBetween(sorted);
 
   return <div className="tonight-programme-page">
-    {sorted.length > 0 && <section className="tonight-experience" aria-labelledby="tonight-lineup-title">
+    <section className="tonight-experience" aria-labelledby="tonight-lineup-title">
       <header className="tonight-experience-heading">
         <div><span className="tonight-kicker">THE EVENING, IN GOOD COMPANY</span><h1 id="tonight-lineup-title">Tonight’s Lineup</h1><p>Music, movement and a room that comes alive as the night unfolds.</p></div>
         <span className="lineup-demo-note">Demonstration programme · not venue-confirmed</span>
       </header>
 
-      {featured && <button className="lineup-feature" onClick={() => onSelectPerformance?.(featured)} aria-label={`Featured performance: ${featured.title}, ${featured.performer}, ${displayTime(featured.start)}`}>
+      {placement.feature && featured && <button className="lineup-feature" onClick={() => onSelectPerformance?.(featured)} aria-label={`Featured performance: ${featured.title}, ${featured.performer}, ${displayTime(featured.start)}`}>
         <img src={featured.image} alt={featured.imageAlt} onError={event => { event.currentTarget.src = venueImage || '/assets/pub.jpg'; }} />
         <span className="lineup-feature-shade" />
         <span className="lineup-feature-content">
@@ -132,7 +132,7 @@ export default function TonightProgramme({ slots = [], venueImage, sample, venue
         </span>
       </button>}
 
-      <div className="lineup-section-head"><div><span className="tonight-kicker">THE FULL PROGRAMME</span><h2>The night unfolds</h2></div><span className="lineup-timezone">All times IST</span></div>
+      {placement.programme && <><div className="lineup-section-head"><div><span className="tonight-kicker">THE FULL PROGRAMME</span><h2>The night unfolds</h2></div><span className="lineup-timezone">All times IST</span></div>
       <div className="lineup-cards" aria-label="Scheduled performances">
         {sorted.map((slot, index) => <button key={slot.id} className={`lineup-card lineup-card-${index % 4} lineup-category-${slot.category.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => onSelectPerformance?.(slot)}>
           <span className="lineup-card-image"><img src={slot.image} alt={slot.imageAlt} loading={index > 1 ? 'lazy' : 'eager'} onError={event => { event.currentTarget.src = venueImage || '/assets/pub.jpg'; }} /><span>Illustrative image</span></span>
@@ -157,10 +157,10 @@ export default function TonightProgramme({ slots = [], venueImage, sample, venue
         </li>)}</ol>
         {overlaps.map(overlap=><p className="lineup-overlap-note" key={`${overlap.first}-${overlap.second}`}><span /> {overlap.first} and {overlap.second} overlap from {overlap.start} to {overlap.end}.</p>)}
       </section>
-      <p className="lineup-demo-disclaimer">Sample schedule for product demonstration. Performers, timings, stage and availability must be confirmed by the venue before publishing.</p>
-    </section>}
+      </>}{placement.programme && <p className="lineup-demo-disclaimer">Sample schedule for product demonstration. Performers, timings, stage and availability must be confirmed by the venue before publishing.</p>}
+    </section>
 
-    <section className="tonight-programme">
+    {placement.experiences && <section className="tonight-programme">
       <header><div><span className="tonight-kicker">VENUE EXPERIENCES</span><h2>{sorted.length ? 'More happening tonight' : 'Tonight’s programme'}</h2></div><small>Venue time · IST</small></header>
       <ol>{venueProgramme.map(([time,title,detail],index) => {
         const image = /countdown|toast|gala/i.test(title) ? '/assets/gala.jpg' : /dessert|sweet|pastry|cake/i.test(title) ? '/assets/brownie.jpg' : /menu|dinner|seating/i.test(title) ? '/assets/flatbread.jpg' : /coffee|café/i.test(title) ? '/assets/cafe.jpg' : /board game|table challenge/i.test(title) ? '/assets/community.jpg' : /band/i.test(title) ? '/assets/tonight-live-band.jpg' : venueImage;
@@ -170,6 +170,6 @@ export default function TonightProgramme({ slots = [], venueImage, sample, venue
         </li>;
       })}</ol>
       {sample && <p className="venue-programme-demo">Venue experience examples · demonstration content</p>}
-    </section>
+    </section>}
   </div>;
 }

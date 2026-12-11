@@ -7,6 +7,8 @@
     "dev": "node scripts/dev.js",
     "dev:web": "vite --host 0.0.0.0",
     "api": "node server/index.js",
+    "create:superadmin": "node scripts/create-superadmin.js",
+    "reset:superadmin": "node scripts/reset-superadmin-password.js",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:guest": "npm run build && node scripts/guest-e2e.mjs"

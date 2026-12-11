@@ -106,6 +106,7 @@ function validDraft(value) {
   if (!menuModes.includes(value.menuMode) || !bookingModes.includes(value.bookingMode) || !validUrl(value.menuUrl) || !validUrl(value.bookingUrl) || !validUrl(value.mapUrl)) return false;
   if (!Array.isArray(value.items) || value.items.length !== 2 || !value.items.every(item => item && ['name', 'price', 'desc', 'tag'].every(key => typeof item[key] === 'string' && item[key].length <= 200) && ['paid', 'included'].includes(item.type))) return false;
   if (!Array.isArray(value.times) || value.times.length !== 3 || !value.times.every(row => Array.isArray(row) && row.length === 3 && row.every(cell => typeof cell === 'string' && cell.length <= 100))) return false;
+  if (value.tonightPlacement !== undefined && (!value.tonightPlacement || typeof value.tonightPlacement !== 'object' || !['feature','programme','experiences'].every(key => typeof value.tonightPlacement[key] === 'boolean') || ![1,2].includes(value.tonightPlacement.featureCount))) return false;
   if (!Array.isArray(value.choices) || value.choices.length !== 3 || !value.choices.every(choice => typeof choice === 'string' && choice.length <= 80)) return false;
   if (!['offers', 'activityEnabled', 'returns', 'proof'].every(key => typeof value[key] === 'boolean') || !Number.isInteger(value.returnLimit) || value.returnLimit<1 || value.returnLimit>10000) return false;
   return validAsset(value.asset || '') && Array.isArray(value.itemImages) && value.itemImages.length === 2 && value.itemImages.every(validAsset);
@@ -169,6 +170,27 @@ const server = createServer(async (req, res) => {
       const user=await currentUser(req);
       return json(res,200,user?{authenticated:true,user:{id:user.id,name:user.name,email:user.email,role:user.role},workspace:user.workspace}:{authenticated:false});
     }
+    if (url.pathname === '/api/admin/workspaces') {
+      const actor=await currentUser(req);
+      if(!actor)return json(res,401,{error:'Sign in to manage this workspace.'});
+      if(actor.role!=='superadmin')return json(res,403,{error:'Super-admin access is required.'});
+      if(req.method==='GET') {
+        const state=await readStore();
+        return json(res,200,{workspaces:state.workspaces.map(workspace=>({...workspace,campaignCount:state.campaigns.filter(campaign=>campaign.workspaceId===workspace.id).length})),activeWorkspaceId:actor.workspace.id});
+      }
+      if(req.method==='POST') {
+        const input=await readBody(req);
+        const changed=await updateStore(state=>{
+          const workspace=state.workspaces.find(item=>item.id===input.workspaceId);
+          const session=state.sessions.find(item=>item.tokenHash===hashToken(cookieValue(req,'hopprs_auth')||''));
+          if(!workspace||!session||session.role!=='superadmin')return null;
+          session.workspaceId=workspace.id;
+          return workspace;
+        });
+        return changed?json(res,200,{workspace:changed}):json(res,404,{error:'Restaurant workspace not found.'});
+      }
+      return json(res,405,{error:'Method not allowed.'});
+    }
     if (url.pathname === '/api/workspace/games') {
       const actor = await currentUser(req);
       if (!actor) return json(res, 401, { error: 'Sign in to manage this workspace.' });
@@ -217,7 +239,8 @@ const server = createServer(async (req, res) => {
       const name=typeof input.name==='string'?input.name.trim():'';
       if(!name||name.length>80||typeof input.templateId!=='string')return json(res,400,{error:'Enter a campaign name and choose a starting goal.'});
       const result=await updateStore(state=>{
-        const template=state.campaigns.find(item=>item.id===input.templateId&&item.workspaceId===actor.workspace.id);
+        const hasWorkspaceCampaigns=state.campaigns.some(item=>item.workspaceId===actor.workspace.id);
+        const template=state.campaigns.find(item=>item.id===input.templateId&&item.workspaceId===actor.workspace.id)||(!hasWorkspaceCampaigns?seeds.find(item=>item.id===input.templateId):null);
         if(!template)return null;
         const copy=structuredClone(template);const id=randomUUID();
         const venueSlug=(copy.draft.venue||copy.venue).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
@@ -493,6 +516,15 @@ const server = createServer(async (req, res) => {
         return campaign;
       });
       return result ? result.publishError?json(res,400,{error:result.publishError}):json(res, 200, adminCampaign(result)) : json(res, 404, { error: 'Campaign not found' });
+    }
+    if (req.method === 'POST' && parts[3] === 'unpublish') {
+      result = await updateStore(state => {
+        const campaign = state.campaigns.find(item => item.id === id);
+        if (!campaign) return null;
+        campaign.published = null;
+        return campaign;
+      });
+      return result ? json(res, 200, adminCampaign(result)) : json(res, 404, { error: 'Campaign not found' });
     }
     if (req.method === 'POST' && parts[3] === 'rollback') {
       const input=await readBody(req);
