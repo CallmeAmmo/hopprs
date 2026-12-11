@@ -1,11 +1,17 @@
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { randomUUID, randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { campaigns as seeds, phases } from '../src/data/campaigns.js';
 import { publicCampaign, readStore, updateStore } from './store.js';
 import { menuForCampaign } from '../src/data/menus.js';
 import {gameAction,todayGames,redeemReward} from './rounds.js';
 
-const port = Number(process.env.HOPPRS_API_PORT || 4174);
+const isHosted = Boolean(process.env.PORT);
+const port = Number(process.env.PORT || process.env.HOPPRS_API_PORT || 4174);
+const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+const contentTypes = { '.css':'text/css; charset=utf-8', '.html':'text/html; charset=utf-8', '.ico':'image/x-icon', '.jpeg':'image/jpeg', '.jpg':'image/jpeg', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.png':'image/png', '.svg':'image/svg+xml', '.webp':'image/webp', '.woff':'font/woff', '.woff2':'font/woff2' };
 const phaseIds = Object.keys(phases);
 const menuModes = ['native', 'link', 'none'];
 const bookingModes = ['booking', 'rsvp', 'walkin'];
@@ -49,6 +55,29 @@ async function createSession(workspaceId,userId,role,demo=false) {
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(value));
+}
+
+async function serveFrontend(req, res, pathname) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const pathName = decodeURIComponent(pathname);
+  const requestedFile = path.resolve(frontendDir, `.${pathName === '/' ? '/index.html' : pathName}`);
+  if (requestedFile !== frontendDir && !requestedFile.startsWith(`${frontendDir}${path.sep}`)) return false;
+  let filePath = requestedFile;
+  let body;
+  try { body = await readFile(filePath); }
+  catch {
+    if (path.extname(pathName)) return false;
+    filePath = path.join(frontendDir, 'index.html');
+    try { body = await readFile(filePath); } catch { return false; }
+  }
+  const isHashedAsset = pathName.startsWith('/assets/');
+  res.writeHead(200, {
+    'Content-Type': contentTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+    'Cache-Control': isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Content-Length': body.length,
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+  return true;
 }
 
 async function readBody(req) {
@@ -129,6 +158,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const parts = url.pathname.split('/').filter(Boolean);
   try {
+    if (!url.pathname.startsWith('/api') && await serveFrontend(req, res, url.pathname)) return;
     if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, mode: 'local-app' });
     if(req.method==='GET'&&url.pathname==='/api/auth/me') {
       const user=await currentUser(req);
@@ -518,4 +548,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, '127.0.0.1', () => console.log(`HOPPRS local app API ready at http://127.0.0.1:${port} (${seeds.length} campaign templates)`));
+server.listen(port, isHosted ? '0.0.0.0' : '127.0.0.1', () => console.log(`HOPPRS ${isHosted ? 'hosted demo' : 'local API'} ready on port ${port} (${seeds.length} campaign templates)`));

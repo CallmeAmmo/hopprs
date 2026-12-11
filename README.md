@@ -11,6 +11,12 @@ npm run dev
 
 Open `http://localhost:5173/`. Create a workspace with your email and a password (12 characters minimum), or choose **Explore the sample restaurant workspace**. The command starts the web app and API together. Workspaces, password hashes, campaigns, published versions, operational controls, and interaction events are saved in `data/hopprs-local.json` on this computer. Sign-in uses an HTTP-only session cookie, and management APIs restrict campaigns to the signed-in workspace.
 
+## Free Render demo
+
+The repository includes a `render.yaml` Blueprint for a free Render web service. In Render, choose **New → Blueprint**, connect this repository, and deploy the `hopprs-demo` service. Render runs `npm ci && npm run build` and then starts the Node server, which serves both the built frontend and `/api` from the same origin. The service redeploys automatically when the connected branch changes.
+
+This is for temporary walkthroughs with sample data. Render's free web service has an ephemeral filesystem and may spin down while idle, so data saved in `data/hopprs-local.json` can reset after a restart, spin-down, or redeploy. The service can also take around a minute to wake after inactivity. Do not use it for persistent accounts, real guest data, or restaurant transactions.
+
 ## Implemented flows
 
 - Choose any of the five supplied campaign concepts, create another campaign from one, and configure venue information, package terms, featured items/media, programme slots, booking/menu routes, activity, and return terms.
