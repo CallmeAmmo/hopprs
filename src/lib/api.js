@@ -39,7 +39,7 @@ export const api = {
   publicCampaigns: () => request('/public-campaigns'),
   placeDemoOrder: (slug,order) => request(`/public/${encodeURIComponent(slug)}/orders`,{method:'POST',body:JSON.stringify(order)}),
   orderHistory: slug => request(`/public/${encodeURIComponent(slug)}/orders`),
-  reserve: (slug,date,time) => request(`/public/${encodeURIComponent(slug)}/reservation`,{method:'POST',body:JSON.stringify({date,time})}),
+  reserve: (slug,date,time,name) => request(`/public/${encodeURIComponent(slug)}/reservation`,{method:'POST',body:JSON.stringify({date,time,name})}),
   games: slug => request(`/public/${encodeURIComponent(slug)}/games`),
   registerGame: (slug,gameId,table='') => request(`/public/${encodeURIComponent(slug)}/games/register`,{method:'POST',body:JSON.stringify({gameId,table})}),
   playGame: (slug,gameId) => request(`/public/${encodeURIComponent(slug)}/games/play`,{method:'POST',body:JSON.stringify({gameId})}),
