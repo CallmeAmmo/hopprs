@@ -90,6 +90,8 @@
   .public-guest-shell .more-row { margin: 0; padding: 16px 2px; border: 0; border-bottom: 1px solid #dcd6c9; border-radius: 0; background: transparent; }
   .public-guest-shell .more-row b { color: #183b30; font: 500 20px Georgia, serif; }
   .public-guest-shell .guest-table-prompt { border-radius: 2px; border-color: #dcd6c9; background: #f7f2e9; }
+  .merchant-assigned-table { cursor: default; }
+  .assigned-table-note { margin: 8px 0 13px; padding: 10px 11px; border: 1px solid #dce7d9; border-radius: 9px; background: #f4f8f0; color: #354b3b; font-size: 9px; }
   .public-guest-shell .table-members-header h2, .public-guest-shell .table-invitation h2 { color: #183b30; }
   .public-guest-shell .table-members-header > span { border-radius: 2px; background: #e9e0d2; color: #183b30; }
   .public-guest-shell .table-members li { border-radius: 2px; border-color: #dcd6c9; }

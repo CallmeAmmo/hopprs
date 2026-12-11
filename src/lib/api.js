@@ -18,6 +18,7 @@ export const api = {
   closeTable: (id,visit) => request(`/campaigns/${encodeURIComponent(id)}/table-visits/${encodeURIComponent(visit)}/close`,{method:'POST',body:'{}'}),
   service: id => request(`/campaigns/${encodeURIComponent(id)}/service`),
   tableOrders: () => request('/workspace/table-orders'),
+  assignReservationTable: (reservationId,table) => request(`/workspace/reservations/${encodeURIComponent(reservationId)}/assign-table`,{method:'POST',body:JSON.stringify({table})}),
   correctOrder: (id,change) => request(`/workspace/orders/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify(change)}),
   health: () => request('/health'),
   me: () => request('/auth/me'),
