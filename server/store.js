@@ -7,23 +7,32 @@ import { campaigns as seeds } from '../src/data/campaigns.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.resolve(here, '../data');
 const databasePath = path.join(dataDir, 'hopprs-local.json');
+const backupPath = path.join(dataDir, 'hopprs-local.backup.json');
 let writeQueue = Promise.resolve();
 let initPromise;
 let migrationPromise;
+let recoveryPromise;
 
-async function atomicWrite(value) {
-  const temporaryPath = `${databasePath}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify(value, null, 2));
-  // A concurrent reader or file scanner can briefly lock the destination on Windows.
+async function renameWithRetry(source, destination) {
   for (let attempt = 0; ; attempt++) {
-    try {
-      await rename(temporaryPath, databasePath);
-      return;
-    } catch (error) {
+    try { await rename(source, destination); return; }
+    catch (error) {
       if (process.platform !== 'win32' || !['EPERM', 'EBUSY', 'EACCES'].includes(error.code) || attempt >= 6) throw error;
       await delay(15 * 2 ** attempt);
     }
   }
+}
+
+async function atomicWrite(value) {
+  const temporaryPath = `${databasePath}.tmp`;
+  await writeFile(temporaryPath, JSON.stringify(value, null, 2));
+  try {
+    const previous=await readFile(databasePath,'utf8');
+    JSON.parse(previous);
+    await writeFile(`${backupPath}.tmp`,previous);
+    await renameWithRetry(`${backupPath}.tmp`,backupPath);
+  } catch(error) { if(error.code!=='ENOENT' && !(error instanceof SyntaxError)) throw error; }
+  await renameWithRetry(temporaryPath,databasePath);
 }
 
 function initialState() {
@@ -46,7 +55,21 @@ async function ensureStore() {
 
 export async function readStore() {
   await ensureStore();
-  const state = JSON.parse(await readFile(databasePath, 'utf8'));
+  let state;
+  try { state=JSON.parse(await readFile(databasePath, 'utf8')); }
+  catch(error) {
+    if(!recoveryPromise)recoveryPromise=(async()=>{
+      try {
+        const recovered=JSON.parse(await readFile(backupPath,'utf8'));
+        await atomicWrite(recovered);
+        console.warn('Recovered the local HOPPRS store from its previous valid backup.');
+        return recovered;
+      } catch { throw new Error('Local data is unreadable and no valid backup is available. Preserve data/hopprs-local.json before repairing it.'); }
+    })();
+    const ongoing=recoveryPromise;
+    try { state=await ongoing; }
+    finally { if(recoveryPromise===ongoing)recoveryPromise=undefined; }
+  }
   if (state.schemaVersion !== 12) {
     if (!migrationPromise) migrationPromise = (async () => {
       const fresh = initialState();
