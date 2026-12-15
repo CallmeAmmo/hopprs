@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Gamepad2, Music2, RotateCw, Save, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { defaultSongVoteConfig, workspaceGameCatalog } from '../data/games.js';
+import { defaultSongVoteConfig, defaultWorkspaceGames, workspaceGameCatalog } from '../data/games.js';
 
-const defaults = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, true]));
+const defaults = defaultWorkspaceGames;
 const istDateTime = value => value ? new Date(value).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST' : 'Launch time unavailable';
 
 export default function RestaurantGames({ onNotice, onGamesChange, campaigns = [], activeCampaignId }) {

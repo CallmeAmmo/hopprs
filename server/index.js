@@ -7,7 +7,7 @@ import { campaigns as seeds, phases } from '../src/data/campaigns.js';
 import { publicCampaign, readStore, updateStore } from './store.js';
 import { menuForCampaign } from '../src/data/menus.js';
 import {gameAction,todayGames,redeemReward,submitSongVote,submitShoutOut,songPollHistory} from './rounds.js';
-import { workspaceGameCatalog, shoutOutStartingTokens, defaultSongVoteConfig } from '../src/data/games.js';
+import { workspaceGameCatalog, defaultWorkspaceGames, shoutOutStartingTokens, defaultSongVoteConfig } from '../src/data/games.js';
 
 const isHosted = Boolean(process.env.PORT);
 const port = Number(process.env.PORT || process.env.HOPPRS_API_PORT || 4174);
@@ -150,7 +150,7 @@ function adminCampaign(campaign) {
 }
 function workspaceGameSettings(state, campaign) {
   const workspace = state.workspaces.find(item => item.id === campaign.workspaceId);
-  return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] !== false]));
+  return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] ?? defaultWorkspaceGames[game.key]]));
 }
 function normalizeSongVoteConfig(input) {
   if(!input||!Array.isArray(input.songs)||input.songs.length<2||input.songs.length>10) return null;
@@ -214,7 +214,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/workspace/games') {
       const actor = await currentUser(req);
       if (!actor) return json(res, 401, { error: 'Sign in to manage this workspace.' });
-      const defaults = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, true]));
+      const defaults = defaultWorkspaceGames;
       if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) }, songVoteConfig:actor.workspace.gameSettings?.songVote||defaultSongVoteConfig });
       if (req.method === 'PUT') {
         const input = await readBody(req);

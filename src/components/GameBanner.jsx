@@ -17,6 +17,10 @@ function timing(game, now) {
   return {state:'ended',label:'Round complete',time:''};
 }
 
+function gameCountClass(count) {
+  return `game-count-${count > 6 ? 'more' : count}`;
+}
+
 function RoundChoice({rounds, game, onChange}) {
   if (rounds.length < 2) return null;
   return <label className="round-choice">Round <select value={game.id} onChange={e=>onChange(e.target.value)}>
@@ -74,7 +78,7 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   const beer = beerRounds.find(g=>g.id===roundId) || beerRounds[0];
   const wheel = wheelRounds.find(g=>g.id===wheelId) || wheelRounds[0];
   const previewImage = { 'table-trivia':'/assets/community.jpg', 'music-bingo':'/assets/tonight-live-band.jpg', 'mystery-draw':'/assets/gala.jpg', 'last-call-draw':'/assets/tonight-afterhours.jpg' };
-  if (!beer && !wheel && !songPoll && !shoutOut && previewGames.length) return <section className={`game-strip gb-banner game-count-${Math.min(6,previewGames.length)}`} aria-label="Game previews">{previewGames.map(game=><div className="demo-game-tile" key={game.id} style={{'--guest-game-image':`url("${previewImage[game.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{game.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}</section>;
+  if (!beer && !wheel && !songPoll && !shoutOut && previewGames.length) return <section className={`game-strip gb-banner ${gameCountClass(previewGames.length)}`} aria-label="Game previews">{previewGames.map(game=><div className="demo-game-tile" key={game.id} style={{'--guest-game-image':`url("${previewImage[game.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{game.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}</section>;
   if (!games.length) return null;
   if (tab==='beer-run'&&!beer) return <aside role="status" className="gb-placeholder">Beer Run is not currently available at this restaurant.</aside>;
   const now = tick + offset;
@@ -132,7 +136,7 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
     </span><ChevronRight className="tile-arrow" size={17}/></>;
   };
   const lineupCount = [beer, wheel, songPoll, shoutOut, ...previewGames].filter(Boolean).length;
-  const lineupClass = `game-count-${Math.min(6,lineupCount)}`;
+  const lineupClass = gameCountClass(lineupCount);
   return <>
     {tab!=='beer-run'&&tab!=='song-vote'&&tab!=='shout-out' ? <section className={`game-strip gb-banner ${lineupClass}`} aria-label="Today’s games">
       {beer&&<a style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}} href={'/c/'+slug+'/games/beer-run?round='+encodeURIComponent(beer.id)} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openBeer(beer.id);}}}>{tile(beer)}</a>}
