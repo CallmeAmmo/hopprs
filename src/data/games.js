@@ -38,6 +38,7 @@ export const workspaceGameCatalog = [
   { key:'mysteryDraw', id:'mystery-draw', title:'Mystery Draw', kind:'preview', type:'Demo game', description:'A simple lucky draw concept for a future restaurant round.' },
   { key:'lastCallDraw', id:'last-call-draw', title:'Last Call Draw', kind:'preview', type:'Demo game', description:'A simple end-of-evening lucky draw concept.' },
 ];
+export const defaultWorkspaceGames = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, game.kind !== 'preview']));
 
 export function dailyGamePlans(menuKey, date = new Date()) {
   const day = new Date(date.getTime() + 330 * 60_000).toISOString().slice(0, 10);

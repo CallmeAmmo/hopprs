@@ -7,7 +7,7 @@ import { campaigns as seeds, phases } from '../src/data/campaigns.js';
 import { publicCampaign, readStore, updateStore } from './store.js';
 import { menuForCampaign } from '../src/data/menus.js';
 import {gameAction,todayGames,redeemReward,submitSongVote,submitShoutOut,songPollHistory} from './rounds.js';
-import { workspaceGameCatalog, shoutOutStartingTokens, defaultSongVoteConfig } from '../src/data/games.js';
+import { workspaceGameCatalog, defaultWorkspaceGames, shoutOutStartingTokens, defaultSongVoteConfig } from '../src/data/games.js';
 
 const isHosted = Boolean(process.env.PORT);
 const port = Number(process.env.PORT || process.env.HOPPRS_API_PORT || 4174);
@@ -125,6 +125,12 @@ function publishIssue(draft) {
 }
 
 function idValid(value) { return typeof value === 'string' && /^[a-f0-9-]{36}$/i.test(value); }
+function normalizePhone(value) {
+  if(typeof value!=='string')return '';
+  const phone=value.trim().replace(/[\s().-]/g,'');
+  if(!phone)return '';
+  return /^\+?\d{7,15}$/.test(phone)?phone:null;
+}
 function guestSession(req,res) {
   const current=(req.headers.cookie||'').split(';').map(item=>item.trim()).find(item=>item.startsWith('hopprs_guest='))?.slice('hopprs_guest='.length);
   if(idValid(current)) return current;
@@ -144,7 +150,7 @@ function adminCampaign(campaign) {
 }
 function workspaceGameSettings(state, campaign) {
   const workspace = state.workspaces.find(item => item.id === campaign.workspaceId);
-  return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] !== false]));
+  return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] ?? defaultWorkspaceGames[game.key]]));
 }
 function normalizeSongVoteConfig(input) {
   if(!input||!Array.isArray(input.songs)||input.songs.length<2||input.songs.length>10) return null;
@@ -208,7 +214,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/workspace/games') {
       const actor = await currentUser(req);
       if (!actor) return json(res, 401, { error: 'Sign in to manage this workspace.' });
-      const defaults = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, true]));
+      const defaults = defaultWorkspaceGames;
       if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) }, songVoteConfig:actor.workspace.gameSettings?.songVote||defaultSongVoteConfig });
       if (req.method === 'PUT') {
         const input = await readBody(req);
@@ -238,13 +244,13 @@ const server = createServer(async (req, res) => {
         const campaigns=new Map(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(item=>[item.id,item]));
         const visits=(state.tableVisits||[]).filter(visit=>campaignIds.has(visit.campaignId)).map(visit=>{
           const campaign=campaigns.get(visit.campaignId);
-          const members=Object.values(campaign?.guestSessions||{}).filter(guest=>guest.tableVisitId===visit.id).map(guest=>({name:guest.name||'Guest',reservationId:guest.reservation?.id||null}));
+          const members=Object.values(campaign?.guestSessions||{}).filter(guest=>guest.tableVisitId===visit.id).map(guest=>({name:guest.name||'Guest',reservationId:guest.reservation?.id||null,phone:guest.phone||guest.reservation?.phone||null}));
           return {...visit,members};
         });
         const reservations=[];
         for(const campaign of campaigns.values())for(const guest of Object.values(campaign.guestSessions||{}))if(guest.reservation){
           const visit=(state.tableVisits||[]).find(item=>item.id===guest.tableVisitId);
-          reservations.push({id:guest.reservation.id,campaignId:campaign.id,venue:campaign.draft?.venue||campaign.venue,name:guest.reservation.name||guest.name||'Guest',date:guest.reservation.date,time:guest.reservation.time,createdAt:guest.reservation.createdAt,table:visit&&!visit.pending?visit.table:'',settledAt:visit?.settledAt||null,visitStatus:visit?.settledAt?'paid':visit?.closedAt?'cleared':visit&&!visit.pending?'seated':'booked'});
+          reservations.push({id:guest.reservation.id,campaignId:campaign.id,venue:campaign.draft?.venue||campaign.venue,name:guest.reservation.name||guest.name||'Guest',phone:guest.reservation.phone||null,date:guest.reservation.date,time:guest.reservation.time,createdAt:guest.reservation.createdAt,table:visit&&!visit.pending?visit.table:'',settledAt:visit?.settledAt||null,visitStatus:visit?.settledAt?'paid':visit?.closedAt?'cleared':visit&&!visit.pending?'seated':'booked'});
         }
         const catalogByCampaign=Object.fromEntries(state.campaigns.filter(item=>item.workspaceId===workspaceId).map(campaign=>{
           const featured=(campaign.published?.content?.items||campaign.draft?.items||[]).map((item,index)=>[`featured-${index}`,item.name,Number((item.price?.match(/[\d,]+/)||['0'])[0].replaceAll(',',''))||0,item.desc,'Featured']);
@@ -374,7 +380,9 @@ const server = createServer(async (req, res) => {
         const input=await readBody(req);
         const reservationId=typeof input.reservationId==='string'?input.reservationId.trim().toUpperCase():'';
         const name=typeof input.name==='string'?input.name.trim():'';
+        const phone=normalizePhone(input.phone);
         if(!reservationId || !name || name.length>60) return json(res,400,{error:'Enter your reservation ID and name.'});
+        if(phone===null)return json(res,400,{error:'Enter a valid phone number or leave it blank.'});
         const sessionId=guestSession(req,res);
         const result=await updateStore(store=>{
           const record=store.campaigns.find(c=>c.id===campaign.id);
@@ -389,7 +397,7 @@ const server = createServer(async (req, res) => {
             store.tableVisits.push(visit);owner.tableVisitId=visit.id;
           }
           const guest=record.guestSessions[sessionId] ||= {createdAt:new Date().toISOString()};
-          guest.tableVisitId=visit.id;guest.name=name;
+          guest.tableVisitId=visit.id;guest.name=name;if(phone)guest.phone=phone;
           return {visit:{id:visit.id,table:visit.table,pending:!!visit.pending,name}};
         });
         return result.error?json(res,result.status,result):json(res,200,result);
@@ -400,7 +408,9 @@ const server = createServer(async (req, res) => {
       }
       if (parts[3]==='invite' && req.method==='POST') {
         const input=await readBody(req), name=typeof input.name==='string'?input.name.trim():'';
+        const phone=normalizePhone(input.phone);
         if(!name||name.length>60)return json(res,400,{error:'Enter your name.'});
+        if(phone===null)return json(res,400,{error:'Enter a valid phone number or leave it blank.'});
         const sessionId=guestSession(req,res);
         const result=await updateStore(store=>{
           store.tableVisits ||= [];
@@ -414,7 +424,7 @@ const server = createServer(async (req, res) => {
             if(!visit && guest.reservation){visit={id:randomUUID(),campaignId:campaign.id,slug:campaign.slug,table:'RES-'+randomUUID().slice(0,8).toUpperCase(),pending:true,openedAt:new Date().toISOString(),closedAt:null};store.tableVisits.push(visit);}
           }
           if(!visit)return null;
-          guest.tableVisitId=visit.id;guest.name=name;
+          guest.tableVisitId=visit.id;guest.name=name;if(phone)guest.phone=phone;
           return {id:visit.id,table:visit.table,name,pending:!!visit.pending};
         });
         return result?json(res,200,{visit:result}):json(res,404,{error:parts[4]?'This table invitation has expired.':'Book a reservation before inviting friends.'});
@@ -449,7 +459,9 @@ const server = createServer(async (req, res) => {
       if(req.method==='POST' && parts[3]==='reservation') {
         const input=await readBody(req);
         const name=typeof input.name==='string'?input.name.trim():'';
+        const phone=normalizePhone(input.phone);
         if(!name||name.length>60)return json(res,400,{error:'Enter your name for the reservation.'});
+        if(!phone)return json(res,400,{error:'Enter a valid phone number for the reservation.'});
         if(typeof input.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return json(res,400,{error:'Choose a valid reservation time.'});
         const date = input.date;
         const parsed = typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date+'T00:00:00Z') : null;
@@ -461,7 +473,8 @@ const server = createServer(async (req, res) => {
           const guest=record.guestSessions[sessionId] ||= {createdAt:new Date().toISOString()};
           if(guest.reservation) return guest.reservation;
           guest.name=name;
-          guest.reservation={id:'RSV-'+randomUUID().toUpperCase(),name,date,time:input.time,createdAt:new Date().toISOString()};
+          guest.phone=phone;
+          guest.reservation={id:'RSV-'+randomUUID().toUpperCase(),name,phone,date,time:input.time,createdAt:new Date().toISOString()};
           return guest.reservation;
         });
         return json(res,201,{reservation});

@@ -43,7 +43,7 @@ function EmbeddedGuestPreview(){
     return()=>window.removeEventListener('message',receive);
   },[]);
   if(!preview)return <main className="public-loading">Loading guest preview…</main>;
-  return <div className="public-guest-page merchant-preview-page"><header><a href="/">HOPPRS<span>.</span></a><small>A HOPPRS guest experience</small></header><GuestPreview campaign={preview.campaign} values={preview.values} phase={preview.phase} operations={preview.operations} workspaceGames={preview.workspaceGames} studioPreview embeddedPreview/></div>;
+  return <div className="public-guest-page merchant-preview-page"><header><a href="/">HOPPRS<span>.</span></a></header><GuestPreview campaign={preview.campaign} values={preview.values} phase={preview.phase} operations={preview.operations} workspaceGames={preview.workspaceGames} studioPreview embeddedPreview/></div>;
 }
 
 function MerchantGuestFrame({campaign,values,phase,operations,workspaceGames}){

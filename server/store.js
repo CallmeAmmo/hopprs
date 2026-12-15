@@ -48,10 +48,10 @@ function initialState() {
     campaign.id=id;
     campaign.workspaceId=workspace.id;
     campaign.isSample=true;
-    campaign.name=`${workspace.name} · ${seed.name}`;
+    campaign.name=`${seed.venue} · ${seed.name}`;
     campaign.slug=workspaceIndex===0?seed.slug:`${venueSlug}-${seed.id}`;
-    campaign.venue=workspace.name;
-    campaign.draft.venue=workspace.name;
+    campaign.venue=seed.venue;
+    campaign.draft.venue=seed.venue;
     const published={version:1,publishedAt:now,content:structuredClone(campaign.draft)};
     campaign.published=published;
     campaign.versions=[published];
@@ -61,7 +61,7 @@ function initialState() {
     return campaign;
   }));
   return {
-    schemaVersion: 16,
+    schemaVersion: 18,
     workspaces:demoWorkspaces.map(workspace=>({...workspace,createdAt:now})),
     users:[],sessions:[],orders:[],games:{spins:[],relay:[],registrations:[],songVotes:[],songPolls:[],shoutouts:[],playedSongs:[]},
     campaigns:sampleCampaigns,
@@ -94,7 +94,7 @@ export async function readStore() {
     try { state=await ongoing; }
     finally { if(recoveryPromise===ongoing)recoveryPromise=undefined; }
   }
-  if (state.schemaVersion !== 16) {
+  if (state.schemaVersion !== 18) {
     if (!migrationPromise) migrationPromise = (async () => {
       const fresh = initialState();
       if (!state.schemaVersion) {
@@ -109,7 +109,14 @@ export async function readStore() {
           const versions=(old.versions|| (old.published?[old.published]:[])).map(normalizeVersion);
           const merged={ ...seed, ...old, workspaceId:old.workspaceId||'demo-workspace', draft: { ...seed.draft, ...(old.draft || {}) }, published:old.published?normalizeVersion(old.published):null, operations: { ...seed.operations, ...(old.operations || {}) }, events: old.events || [], versions, guestSessions: old.guestSessions || {}, operationsHistory: old.operationsHistory || [] };
           const demoWorkspace=demoWorkspaces.find(workspace=>workspace.id===merged.workspaceId);
-          if(merged.isSample&&demoWorkspace){merged.venue=demoWorkspace.name;merged.draft.venue=demoWorkspace.name;if(merged.published)merged.published.content.venue=demoWorkspace.name;merged.versions=merged.versions.map(version=>({...version,content:{...version.content,venue:demoWorkspace.name}}));}
+          if(merged.isSample&&demoWorkspace){
+            merged.accent=seed.accent;merged.bg=seed.bg;merged.soft=seed.soft;
+            if(merged.venue===demoWorkspace.name)merged.venue=seed.venue;
+            if(merged.draft.venue===demoWorkspace.name)merged.draft.venue=seed.venue;
+            if(merged.published?.content.venue===demoWorkspace.name)merged.published.content.venue=seed.venue;
+            merged.versions=merged.versions.map(version=>({...version,content:{...version.content,venue:version.content.venue===demoWorkspace.name?seed.venue:version.content.venue}}));
+            if(merged.name.startsWith(demoWorkspace.name+' · '))merged.name=merged.name.replace(demoWorkspace.name,seed.venue);
+          }
           if(merged.workspaceId==='demo-workspace'&&!merged.published){const published={version:1,publishedAt:new Date().toISOString(),content:structuredClone(merged.draft)};merged.published=published;merged.versions=[published];}
           if(merged.workspaceId==='demo-workspace'){
             merged.isSample=true;
