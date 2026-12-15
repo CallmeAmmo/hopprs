@@ -61,9 +61,9 @@ function initialState() {
     return campaign;
   }));
   return {
-    schemaVersion: 14,
+    schemaVersion: 15,
     workspaces:demoWorkspaces.map(workspace=>({...workspace,createdAt:now})),
-    users:[],sessions:[],orders:[],games:{spins:[],relay:[],registrations:[]},
+    users:[],sessions:[],orders:[],games:{spins:[],relay:[],registrations:[],songVotes:[],shoutouts:[],playedSongs:[]},
     campaigns:sampleCampaigns,
   };
 }
@@ -94,7 +94,7 @@ export async function readStore() {
     try { state=await ongoing; }
     finally { if(recoveryPromise===ongoing)recoveryPromise=undefined; }
   }
-  if (state.schemaVersion !== 14) {
+  if (state.schemaVersion !== 15) {
     if (!migrationPromise) migrationPromise = (async () => {
       const fresh = initialState();
       if (!state.schemaVersion) {
@@ -127,7 +127,7 @@ export async function readStore() {
       fresh.users=state.users||[];
         fresh.orders=state.orders||[];
         fresh.tableVisits=state.tableVisits||[];
-        fresh.games=state.games||{spins:[],relay:[],registrations:[]};fresh.games.registrations||=[];fresh.games.spins||=[];fresh.games.relay||=[];
+        fresh.games={spins:[],relay:[],registrations:[],songVotes:[],shoutouts:[],playedSongs:[],...(state.games||{})};fresh.games.registrations||=[];fresh.games.spins||=[];fresh.games.relay||=[];fresh.games.songVotes||=[];fresh.games.shoutouts||=[];fresh.games.playedSongs||=[];
       }
       await atomicWrite(fresh);
     })();
