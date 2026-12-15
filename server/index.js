@@ -6,8 +6,8 @@ import { randomUUID, randomBytes, createHash, scrypt as scryptCallback, timingSa
 import { campaigns as seeds, phases } from '../src/data/campaigns.js';
 import { publicCampaign, readStore, updateStore } from './store.js';
 import { menuForCampaign } from '../src/data/menus.js';
-import {gameAction,todayGames,redeemReward,submitSongVote,submitShoutOut} from './rounds.js';
-import { workspaceGameCatalog, shoutOutStartingTokens } from '../src/data/games.js';
+import {gameAction,todayGames,redeemReward,submitSongVote,submitShoutOut,songPollHistory} from './rounds.js';
+import { workspaceGameCatalog, shoutOutStartingTokens, defaultSongVoteConfig } from '../src/data/games.js';
 
 const isHosted = Boolean(process.env.PORT);
 const port = Number(process.env.PORT || process.env.HOPPRS_API_PORT || 4174);
@@ -146,6 +146,20 @@ function workspaceGameSettings(state, campaign) {
   const workspace = state.workspaces.find(item => item.id === campaign.workspaceId);
   return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] !== false]));
 }
+function normalizeSongVoteConfig(input) {
+  if(!input||!Array.isArray(input.songs)||input.songs.length<2||input.songs.length>10) return null;
+  const titles=new Set(),ids=new Set(),songs=[];
+  for(const [index,row] of input.songs.entries()) {
+    const title=String(row?.title||'').trim(),artist=String(row?.artist||'').trim();
+    if(title.length<1||title.length>80||artist.length>80||titles.has(title.toLocaleLowerCase())) return null;
+    const base=title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'song';
+    let id=String(row?.id||`${base}-${index+1}`).toLowerCase();
+    if(!/^[a-z0-9-]{1,64}$/.test(id)||ids.has(id)) id=`${base}-${index+1}`;
+    if(ids.has(id)) return null;
+    titles.add(title.toLocaleLowerCase());ids.add(id);songs.push({id,title,artist});
+  }
+  return {songs};
+}
 
 async function expireOperations(campaignId) {
   const snapshot=await readStore();
@@ -195,17 +209,21 @@ const server = createServer(async (req, res) => {
       const actor = await currentUser(req);
       if (!actor) return json(res, 401, { error: 'Sign in to manage this workspace.' });
       const defaults = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, true]));
-      if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) } });
+      if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) }, songVoteConfig:actor.workspace.gameSettings?.songVote||defaultSongVoteConfig });
       if (req.method === 'PUT') {
         const input = await readBody(req);
         if (!input.games || workspaceGameCatalog.some(game => typeof input.games[game.key] !== 'boolean')) return json(res, 400, { error: 'Choose whether each restaurant game is available.' });
+        const songVoteConfig=normalizeSongVoteConfig(input.songVoteConfig);
+        if(!songVoteConfig)return json(res,400,{error:'Set 2–10 unique song titles.'});
         const saved = await updateStore(state => {
           const workspace = state.workspaces.find(item => item.id === actor.workspace.id);
           if (!workspace) return null;
           workspace.games = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, input.games[game.key]]));
-          return workspace.games;
+          workspace.gameSettings ||= {};
+          workspace.gameSettings.songVote=songVoteConfig;
+          return {games:workspace.games,songVoteConfig:workspace.gameSettings.songVote};
         });
-        return saved ? json(res, 200, { games: saved }) : json(res, 404, { error: 'Workspace not found.' });
+        return saved ? json(res, 200, saved) : json(res, 404, { error: 'Workspace not found.' });
       }
       return json(res, 405, { error: 'Method not allowed.' });
     }
@@ -589,10 +607,12 @@ const server = createServer(async (req, res) => {
       const settings=workspaceGameSettings(visibleState,campaign);
       const allGames=todayGames(visibleState,campaign,'');
       const rounds=allGames.filter(g=>g.kind==='relay'&&settings.beerRun);
-      const songPoll=allGames.find(g=>g.kind==='song-vote'&&settings.songVote);
+      const songPolls=allGames.filter(g=>g.kind==='song-vote'&&settings.songVote);
+      const songPoll=songPolls.find(g=>g.status==='live')||songPolls.find(g=>g.status==='upcoming')||songPolls.at(-1)||null;
+      const songPollHistoryRows=songPollHistory(visibleState,campaign);
       const campaignGuests=campaign.guestSessions||{};
       const shoutouts=settings.shoutOut?(visibleState.games.shoutouts||[]).filter(row=>row.campaignId===id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(({sessionId,...row})=>({...row,guestName:campaignGuests[sessionId]?.name||'Guest'})):[];
-      return json(res,200,{orders,rounds,songPoll,shoutouts,visits:(visibleState.tableVisits||[]).filter(v=>v.campaignId===id && !v.closedAt)});
+      return json(res,200,{orders,rounds,songPoll,songPolls,songPollHistory:songPollHistoryRows,shoutouts,shoutOutAvailable:settings.shoutOut,visits:(visibleState.tableVisits||[]).filter(v=>v.campaignId===id && !v.closedAt)});
     }
     let result;
     if (req.method === 'GET' && parts.length === 3) {

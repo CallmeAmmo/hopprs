@@ -66,7 +66,8 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   },[refresh,revision,table]);
   const beerRounds = games.filter(g=>g.kind==='relay');
   const wheelRounds = games.filter(g=>g.kind==='spin');
-  const songPoll = games.find(g=>g.kind==='song-vote');
+  const songPolls = games.filter(g=>g.kind==='song-vote');
+  const songPoll = songPolls.find(g=>g.status==='live')||songPolls.find(g=>g.status==='upcoming')||songPolls.at(-1);
   const shoutOut = games.find(g=>g.kind==='shout-out');
   const previewGames = games.filter(g=>g.kind==='preview');
   const available = games.find(g=>g.award && !g.award.redeemed && (!g.award.table || g.award.table===table));
@@ -156,7 +157,7 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
     </section> : tab==='song-vote'&&songPoll ? <section className="race-page gb-detail song-poll-page" aria-labelledby="song-poll-title">
       <button className="race-back" onClick={()=>navigate('programme')}>‹ Tonight</button><header className="race-heading race-graphic" style={{'--guest-game-image':'url("/assets/tonight-live-band.jpg")'}}><div><small>LIVE AUDIENCE POLL</small><h1 id="song-poll-title">Vote for the next song</h1></div><Music2 size={34}/></header>
       <p className="game-window-state">{songTiming.state==='live'?`Voting is live · ${songTiming.label} ${songTiming.time}`:`Voting ${songTiming.state} · ${songPoll.start}–${songPoll.end} IST`}</p>
-      <p>Choose from tonight’s ten-song list. The leading unplayed song is next in the host queue.</p>
+      <p>Choose from tonight’s {songPoll.options.length}-song list. The leading unplayed song is next in the host queue.</p>
       {songPoll.nextSong&&<div className="song-next-up"><small>LEADING · NEXT UP</small><b>{songPoll.nextSong.title}</b><span>{songPoll.nextSong.artist} · {songPoll.nextSong.votes} {songPoll.nextSong.votes===1?'vote':'votes'}</span></div>}
       <div className="song-vote-list" aria-label="Song vote leaderboard">{songPoll.leaderboard.map(row=><article key={row.songId} className={row.songId===songPoll.myVote?'selected':''}><span className="song-rank">#{row.rank}</span><div><b>{row.title}</b><small>{row.artist}</small><i><em style={{width:`${songPoll.leaderboard[0]?.votes?row.votes/songPoll.leaderboard[0].votes*100:0}%`}}/></i></div><strong>{row.votes}</strong><button disabled={busy||songPoll.status!=='live'} aria-label={`Vote for ${row.title}`} onClick={()=>vote(row.songId)}>{row.songId===songPoll.myVote?'Your vote':'Vote'}</button></article>)}</div>
       {!hasReservation&&<button className="play-action" onClick={onNeedReservation}>Book or join a reservation to vote</button>}{feedback&&<p role="alert">{feedback}</p>}
