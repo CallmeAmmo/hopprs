@@ -1,4 +1,5 @@
 import { Beer, TrendingUp } from 'lucide-react';
+import { foodImageForId } from '../data/food-images.js';
 
 export default function RestaurantMenu({
   catalog, specials, category, setCategory, quantity, adjust, subtotal, count, checkout, values, menuAction
@@ -8,6 +9,9 @@ export default function RestaurantMenu({
   const categories = ['All','Drinks',...new Set(dishes.map(item => item.category))];
   const selected = categories.includes(category) ? category : 'All';
   const visible = [...specials, ...dishes];
+  // Featured items also appear in the dedicated specials / table sections above.
+  // Keep them in the complete food list so guests can browse the whole menu in one place.
+  const foodMenuItems = [...dishes, ...specials];
   const trending = (values.trendingItemIds || []).map(id => visible.find(item => item.id === id)).filter(Boolean).slice(0,2);
   const picks = trending.length ? trending : specials;
 
@@ -26,13 +30,15 @@ export default function RestaurantMenu({
 
   function dishRows(items) {
     return items.map(item => <article className="dish-row" key={item.id}>
-      {(item.image || item.id === 'brownie' || item.id === 'flatbread') && <img className="dish-image" src={item.image || `/assets/${item.id}.jpg`} alt="" loading="lazy"/>}<div className="dish-copy"><h3>{item.name}</h3><p>{item.desc}</p><b>₹{item.amount}</b></div>
-      {stepper(item)}
+      {(item.image||foodImageForId(item.id))&&<img className="dish-image" src={item.image||foodImageForId(item.id)} alt={item.name} loading="lazy"/>}<div className="dish-copy"><h3>{item.name}</h3><p>{item.desc}</p><b>{typeof item.price === 'number' ? '₹'+item.price : item.price || '₹'+item.amount}</b></div>
+      {item.orderable !== false && item.amount > 0 && stepper(item)}
     </article>);
   }
 
   if (values.menuMode !== 'native') return <section className="restaurant-menu">
-    <h1>Menu</h1>{menuAction || <p>Ask your server for today’s menu.</p>}
+    <h1>Menu</h1>
+    {picks.length>0&&<section className="specials"><h2><TrendingUp size={20}/>Today’s specials</h2><div className="specials-list">{picks.map(item=><article key={item.id}>{(item.image||foodImageForId(item.id))&&<img src={item.image||foodImageForId(item.id)} alt={item.name}/>}<div><h3>{item.name}</h3><span>{typeof item.price==='number'?'₹'+item.price:item.price}</span></div></article>)}</div></section>}
+    {menuAction||<p>Ask your server for today’s menu.</p>}
   </section>;
 
   return <section className="restaurant-menu">
@@ -40,17 +46,16 @@ export default function RestaurantMenu({
     {picks.length > 0 && selected === 'All' && <section className="specials">
       <h2><TrendingUp size={20}/> {trending.length ? 'Trending today' : 'Today’s specials'}</h2>
       <div className="specials-list">{picks.map(item => <article key={item.id}>
-        {(item.image || ['brownie','flatbread'].includes(item.id)) && <img src={item.image || '/assets/'+item.id+'.jpg'} alt=""/>}
+        {(item.image||foodImageForId(item.id))&&<img src={item.image||foodImageForId(item.id)} alt={item.name}/>}
         <div><h3>{item.name}</h3><span>{typeof item.price === 'number' ? '₹'+item.price : item.price}</span></div>
-        {item.amount > 0 && stepper(item)}
+        {item.amount > 0&&item.orderable!==false&&stepper(item)}
       </article>)}</div>
     </section>}
     <nav className="menu-categories" aria-label="Menu categories">
       {categories.map(name => <button aria-pressed={name === selected} key={name} onClick={() => setCategory(name)}>{name}</button>)}
     </nav>
     {selected !== 'Drinks' && <section><h2>{selected === 'All' ? 'Food menu' : selected}</h2>
-      {dishRows(dishes.filter(item => selected === 'All' || item.category === selected))}
-      {selected==='All' && trending.length>0 && dishRows(specials.filter(item=>item.amount>0&&!trending.some(pick=>pick.id===item.id)))}
+      {dishRows(foodMenuItems.filter(item => selected === 'All' || item.category === selected))}
     </section>}
     {['All','Drinks'].includes(selected) && <section className="beer-list">
       <h2><Beer size={21} aria-hidden="true"/> Drinks</h2>

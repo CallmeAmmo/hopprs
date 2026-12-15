@@ -40,6 +40,7 @@
 .specials-list article > div { margin: 9px 12px 0; }
 .specials-list h3 { font: 500 clamp(16px, 2vw, 22px)/1.2 Georgia, serif; margin-bottom: 4px; }
 .specials-list article > .menu-stepper { padding-top: 10px; margin-top: auto; }
+.menu-for-table .specials-list article>div{margin:10px 12px 0}.menu-for-table .specials-list article>div p{margin:5px 0;color:#637065;font-size:11px;line-height:1.45}.menu-for-table .specials-list article>div span{display:block;margin-top:7px;color:#52675a;font-size:11px;font-weight:750}
 .restaurant-menu .guest-primary { margin: 16px 0 0; }
 @media (max-width: 540px) {
   .public-guest-page { padding: 0; }
@@ -60,7 +61,7 @@
 .reservation-confirmed {display:grid;gap:5px;padding:14px;margin:14px 0;background:#edf4e8;border-radius:12px;color:#28543c;overflow-wrap:anywhere}
 .reservation-form label {display:grid;gap:8px;margin:20px 0}.reservation-form input {padding:10px;border:1px solid #cad5c9;border-radius:8px;font:inherit}
 .race-page .race-graphic {background:linear-gradient(90deg,#183f31eF,#183f3177),url('/assets/pub.jpg') center/cover}
-.wheel-graphic {height:70px;margin:-24px -24px 16px;background:linear-gradient(90deg,#593548bb,#59354855),url('/assets/brownie.jpg') center/cover}
+.wheel-graphic {height:70px;margin:-24px -24px 16px;background:linear-gradient(90deg,#10291fcc,#183b3055),var(--guest-game-image,url('/assets/brownie.jpg')) center/cover}
 @media(prefers-reduced-motion:reduce){.restaurant-slide{transition:none}}
 .discovery-heading {text-align:center;display:flex;flex-direction:column;align-items:center}
 .discovery-heading .guest-search {width:min(100%,450px);text-align:left}

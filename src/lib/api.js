@@ -12,8 +12,8 @@ async function request(path, options = {}) {
 
 export const api = {
   inviteInfo: (slug,id) => request(`/public/${encodeURIComponent(slug)}/invite/${encodeURIComponent(id)}`),
-  joinInvite: (slug,id,name) => request(`/public/${encodeURIComponent(slug)}/invite${id?'/'+encodeURIComponent(id):''}`,{method:'POST',body:JSON.stringify({name})}),
-  joinReservation: (slug,reservationId,name) => request(`/public/${encodeURIComponent(slug)}/reservation-join`,{method:'POST',body:JSON.stringify({reservationId,name})}),
+  joinInvite: (slug,id,name,phone='') => request(`/public/${encodeURIComponent(slug)}/invite${id?'/'+encodeURIComponent(id):''}`,{method:'POST',body:JSON.stringify({name,phone})}),
+  joinReservation: (slug,reservationId,name,phone='') => request(`/public/${encodeURIComponent(slug)}/reservation-join`,{method:'POST',body:JSON.stringify({reservationId,name,phone})}),
   joinTable: (slug,table,name) => request(`/public/${encodeURIComponent(slug)}/table`,{method:'POST',body:JSON.stringify({table,name})}),
   closeTable: (id,visit) => request(`/campaigns/${encodeURIComponent(id)}/table-visits/${encodeURIComponent(visit)}/close`,{method:'POST',body:'{}'}),
   service: id => request(`/campaigns/${encodeURIComponent(id)}/service`),
@@ -39,7 +39,7 @@ export const api = {
   publicCampaigns: () => request('/public-campaigns'),
   placeDemoOrder: (slug,order) => request(`/public/${encodeURIComponent(slug)}/orders`,{method:'POST',body:JSON.stringify(order)}),
   orderHistory: slug => request(`/public/${encodeURIComponent(slug)}/orders`),
-  reserve: (slug,date,time,name) => request(`/public/${encodeURIComponent(slug)}/reservation`,{method:'POST',body:JSON.stringify({date,time,name})}),
+  reserve: (slug,date,time,name,phone) => request(`/public/${encodeURIComponent(slug)}/reservation`,{method:'POST',body:JSON.stringify({date,time,name,phone})}),
   games: slug => request(`/public/${encodeURIComponent(slug)}/games`),
   registerGame: (slug,gameId,table='') => request(`/public/${encodeURIComponent(slug)}/games/register`,{method:'POST',body:JSON.stringify({gameId,table})}),
   playGame: (slug,gameId) => request(`/public/${encodeURIComponent(slug)}/games/play`,{method:'POST',body:JSON.stringify({gameId})}),
