@@ -19,8 +19,39 @@
 .gb-wheel b {font-size:12px}.gb-wheel b:nth-child(1){grid-area:1/2}.gb-wheel b:nth-child(2){grid-area:2/2}.gb-wheel b:nth-child(3){grid-area:2/1}.gb-wheel b:nth-child(4){grid-area:1/1}
 @media(max-width:500px){.gb-controls{flex-direction:column}.gb-banner{padding:10px 12px}.gb-detail{padding:12px}}
 @media(max-width:500px){.game-strip.gb-banner{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-strip > :is(a,button,.demo-game-tile){min-height:96px;padding:12px}}
+.game-strip > .song-vote-tile{background-image:linear-gradient(100deg,#314c62e8,#314c62bd),var(--guest-game-image,url('/assets/tonight-live-band.jpg'));background-size:cover;background-position:center}
+.game-strip > .shout-out-tile{background-image:linear-gradient(100deg,#713e32e8,#713e32bd),var(--guest-game-image,url('/assets/community.jpg'));background-size:cover;background-position:center}
+.song-poll-page,.shout-out-page{display:grid;gap:13px}
+.song-poll-page .race-back,.shout-out-page .race-back{justify-self:start;align-self:start;width:max-content;margin:0 0 12px;text-align:left}
+.song-poll-page .game-window-state,.shout-out-page .game-window-state{margin:0;padding:8px 10px;border-left:2px solid #a66b45;background:#f7f2e9;color:#526653;font-size:11px;font-weight:750}
+.song-poll-page .race-heading,.shout-out-page .race-heading{min-height:unset;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border-radius:9px;background:linear-gradient(110deg,#193d31,#365b48);color:#fffdf8}
+.song-poll-page .race-heading h1,.shout-out-page .race-heading h1{margin:4px 0 0;font:600 clamp(23px,6vw,32px)/1.1 Georgia,serif}
+.song-poll-page .race-heading small,.shout-out-page .race-heading small,.song-next-up small,.host-song-queue>div small,.host-shoutout-inbox>div small{font-size:9px;letter-spacing:.12em;font-weight:800;color:#e3c99a}
+.song-next-up{display:grid;gap:4px;padding:13px 15px;border-left:3px solid #a66b45;background:#f7f2e9;color:#183b30}
+.song-next-up b{font:600 20px Georgia,serif}.song-next-up span{font-size:11px;color:#68736a}
+.song-vote-list{display:grid;gap:7px}
+.song-vote-list article{display:grid;grid-template-columns:30px minmax(0,1fr) 24px 68px;align-items:center;gap:9px;padding:10px;border:1px solid #e4dfd5;background:#fffefa}
+.song-vote-list article.selected{border-color:#a66b45;background:#fbf5ed}
+.song-vote-list .song-rank{font-size:11px;font-weight:800;color:#a66b45}
+.song-vote-list article>div{display:grid;gap:2px;min-width:0}.song-vote-list article>div b{font-size:12px;color:#29332c}.song-vote-list article>div small{font-size:10px;color:#778177}
+.song-vote-list article>div i{display:block;height:4px;margin-top:4px;overflow:hidden;background:#eee9df}.song-vote-list article>div i em{display:block;height:100%;background:#a66b45;transition:width 250ms ease}
+.song-vote-list article>strong{text-align:center;font-size:12px;color:#4d5b50}
+.song-vote-list article>button,.host-song-queue button{min-height:36px;border:1px solid #183b30;background:#183b30;color:#fffdf8;padding:6px 9px;font-size:10px;font-weight:750}
+.song-vote-list article>button:disabled{opacity:.6}
+.game-demo-note{display:block;color:#788176;font-size:10px;line-height:1.5}
+.shout-token-balance{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#f7f2e9;border:1px solid #e4dfd5;color:#183b30}.shout-token-balance span{font-size:12px}.shout-token-balance b{font:600 24px Georgia,serif}
+.shout-out-page form{display:grid;gap:7px}.shout-out-page form label{font-size:12px;font-weight:750;color:#34463a}.shout-out-page textarea{min-height:100px;resize:vertical;padding:11px;border:1px solid #cbbba5;border-radius:3px;background:#fffefa;font:inherit;font-size:14px}.shout-out-page form small{font-size:10px;color:#788176}
+.host-song-queue,.host-shoutout-inbox{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px solid #d9e1d8;background:#fffefa}
+.host-game-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.host-game-heading h3{margin:3px 0}.host-live-vote-count{display:grid;justify-items:center;min-width:68px;padding:8px 10px;background:#edf3ec;color:#183b30;font:700 20px Manrope,sans-serif}.host-live-vote-count small{font:700 8px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6c7b6f}
+.host-poll-timing{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:9px 10px;background:#f6f3ec;color:#5e6c60;font-size:10px;font-weight:700}
+.host-next-song{display:grid;gap:3px;padding:10px 12px;border-left:2px solid #a66b45;background:#f7f2e9}.host-next-song small{font-size:8px!important;letter-spacing:.12em;color:#9a6845!important}.host-next-song b{font:600 17px Georgia,serif}.host-next-song span{font-size:10px;color:#758177}
+.host-poll-leaderboard{display:grid;gap:5px;margin:8px 0;padding:0;list-style:none}.host-poll-leaderboard li{display:grid;grid-template-columns:minmax(120px,1fr) 28px;align-items:center;gap:4px 10px;padding:6px 0;border-bottom:1px solid #eef0eb}.host-poll-leaderboard li>span{display:grid;gap:2px}.host-poll-leaderboard li b{font-size:10px;color:#34463a}.host-poll-leaderboard li small{font-size:9px;color:#788176}.host-poll-leaderboard li>strong{text-align:right;font-size:10px}.host-poll-leaderboard li>i{grid-column:1/-1;height:4px;background:#ebe8df}.host-poll-leaderboard li>i em{display:block;height:100%;background:#a66b45}
+.host-poll-schedule article{display:grid;gap:5px;padding:9px 0;border-top:1px solid #e8ece5}.host-poll-schedule article>div{display:flex;justify-content:space-between;gap:8px;color:#536357;font-size:10px}.host-poll-schedule article p{margin:0;font-size:10px}.host-poll-schedule article>button{justify-self:start;min-height:30px;font-size:9px}
+.host-song-queue h3,.host-shoutout-inbox h3{margin:2px 0;font:600 18px Georgia,serif;color:#183b30}.host-song-queue p,.host-shoutout-inbox p{margin:2px 0;color:#354b3b;font-size:12px}.host-song-queue>small{font-size:10px;color:#788176}.host-song-queue details{font-size:11px}.host-song-queue details p{margin:6px 0}.host-shoutout-inbox article{padding:10px;border-top:1px solid #e8e4db}.host-shoutout-inbox article>div{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#34463a}.host-shoutout-inbox article time,.host-shoutout-inbox article>small{font-size:9px;color:#788176}
+@media(max-width:500px){.song-vote-list article{grid-template-columns:24px minmax(0,1fr) 20px 58px;gap:6px;padding:8px}.song-vote-list article>div b{font-size:11px}.song-vote-list article>button{min-height:34px;padding:5px;font-size:9px}}
 .guest-order-history>article small {white-space:normal;max-width:none;overflow:visible}
 .service-orders{margin:14px 0}.service-scroll{max-height:320px;overflow:auto}.service-orders summary{padding:8px 0;cursor:pointer}
+.service-orders>.service-orders-heading{align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid #e6eae3}.service-orders-heading>div{display:grid;gap:2px}.service-orders-heading>div>small{font-size:8px!important;letter-spacing:.13em;font-weight:850;color:#a66b45}.service-orders-heading h2{margin:0;font:600 20px Georgia,serif;color:#183b30}.service-orders-heading>span{flex:none;padding:6px 8px;background:#edf3ec;color:#506454;font-size:9px;font-weight:700}
 .game-strip.gb-banner {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:0;
   margin:10px 0 22px; min-height:0; border-radius:16px; background:transparent; overflow:visible; align-items:stretch;

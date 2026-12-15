@@ -43,6 +43,9 @@ export const api = {
   games: slug => request(`/public/${encodeURIComponent(slug)}/games`),
   registerGame: (slug,gameId,table='') => request(`/public/${encodeURIComponent(slug)}/games/register`,{method:'POST',body:JSON.stringify({gameId,table})}),
   playGame: (slug,gameId) => request(`/public/${encodeURIComponent(slug)}/games/play`,{method:'POST',body:JSON.stringify({gameId})}),
+  voteSong: (slug,gameId,songId) => request(`/public/${encodeURIComponent(slug)}/games/vote`,{method:'POST',body:JSON.stringify({gameId,songId})}),
+  sendShoutOut: (slug,gameId,message) => request(`/public/${encodeURIComponent(slug)}/games/shout-out`,{method:'POST',body:JSON.stringify({gameId,message})}),
+  markSongPlayed: (id,gameId,songId) => request(`/campaigns/${encodeURIComponent(id)}/games/mark-played`,{method:'POST',body:JSON.stringify({gameId,songId})}),
   relayBoard: (slug,table,gameId) => request(`/public/${encodeURIComponent(slug)}/games/relay${gameId?`?gameId=${encodeURIComponent(gameId)}`:''}`,table?{method:'POST',body:JSON.stringify({table,gameId})}:{}),
   applyDiscount: (slug,gameId,dessertId) => ({gameId,dessertId}),
   event: (slug, type, phase) => request(`/public/${encodeURIComponent(slug)}/events`, { method: 'POST', body: JSON.stringify({ type, phase, eventId: crypto.randomUUID() }) }),
@@ -52,7 +55,7 @@ export const api = {
   operationsHistory: id => request(`/campaigns/${id}/operations-history`),
   events: id => request(`/campaigns/${id}/events`),
   workspaceGames: () => request('/workspace/games'),
-  saveWorkspaceGames: games => request('/workspace/games', { method: 'PUT', body: JSON.stringify({ games }) }),
+  saveWorkspaceGames: (games,songVoteConfig) => request('/workspace/games', { method: 'PUT', body: JSON.stringify({ games,songVoteConfig }) }),
   guestSession: slug => request(`/public/${encodeURIComponent(slug)}/session`),
   guestAction: (slug, action, choice) => request(`/public/${encodeURIComponent(slug)}/actions`, { method: 'POST', body: JSON.stringify({ action, choice }) }),
 };

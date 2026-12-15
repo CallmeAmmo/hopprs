@@ -1,5 +1,5 @@
-import { randomInt } from 'node:crypto';
-import { dailyGamePlans, wheelPercentages, wheelThreshold } from '../src/data/games.js';
+import { randomInt, randomUUID } from 'node:crypto';
+import { dailyGamePlans, songVoteOptionsFor, shoutOutCost, shoutOutStartingTokens, wheelPercentages, wheelThreshold } from '../src/data/games.js';
 import { menuForCampaign } from '../src/data/menus.js';
 import { dessertDiscount } from '../src/data/rewards.js';
 
@@ -55,15 +55,65 @@ function scheduleForToday(campaign, entries, now) {
   return scheduled;
 }
 
+function songPollRounds(state,campaign,now) {
+  const options=songVoteOptionsFor(state,campaign);
+  const snapshots=state.games.songPolls||[];
+  if(campaign.isSample) {
+    const interval=6*minute,duration=5*minute;
+    const cycle=Math.floor(now/interval)*interval;
+    const starts=[cycle-interval,cycle,cycle+interval];
+    return starts.map(start=>{const id=`song-vote@${start}`,snapshot=snapshots.find(row=>row.slug===campaign.slug&&row.gameId===id);
+      return {id,type:'song-vote',title:'Vote for the Next Song',kind:'song-vote',demoRound:true,
+      startAt:new Date(start).toISOString(),endAt:new Date(start+duration).toISOString(),start:clock.format(start),end:clock.format(start+duration),status:now<start?'upcoming':now<start+duration?'live':'ended',
+      options:snapshot?.options||options};});
+  }
+  const day=dateAt(now),start=Date.parse(`${day}T18:00:00+05:30`),end=Date.parse(`${day}T23:00:00+05:30`),id=`song-vote@${start}`;
+  const snapshot=snapshots.find(row=>row.slug===campaign.slug&&row.gameId===id);
+  return [{id,type:'song-vote',title:'Vote for the Next Song',kind:'song-vote',demoRound:false,
+    startAt:new Date(start).toISOString(),endAt:new Date(end).toISOString(),start:clock.format(start),end:clock.format(end),status:now<start?'upcoming':now<end?'live':'ended',
+    options:snapshot?.options||options}];
+}
+
+export function songPollHistory(state,campaign,now=Date.now()) {
+  const snapshots=(state.games.songPolls||[]).filter(row=>row.slug===campaign.slug);
+  const votes=(state.games.songVotes||[]).filter(row=>row.slug===campaign.slug);
+  const ids=new Set([...snapshots.map(row=>row.gameId),...votes.map(row=>row.gameId)]);
+  const currentOptions=songVoteOptionsFor(state,campaign);
+  return [...ids].map(gameId=>{
+    const snapshot=snapshots.find(row=>row.gameId===gameId);
+    const start=Number(gameId.split('@').at(-1));
+    const launchedAt=snapshot?.launchedAt|| (Number.isFinite(start)?new Date(start).toISOString():null);
+    const endAt=snapshot?.endAt|| (campaign.isSample&&Number.isFinite(start)?new Date(start+5*minute).toISOString():Number.isFinite(start)?new Date(start+5*60*minute).toISOString():null);
+    const options=snapshot?.options||currentOptions;
+    const rows=votes.filter(vote=>vote.gameId===gameId);
+    const leaderboard=options.map(song=>({...song,songId:song.id,votes:rows.filter(vote=>vote.songId===song.id).length}))
+      .sort((a,b)=>b.votes-a.votes||options.findIndex(song=>song.id===a.songId)-options.findIndex(song=>song.id===b.songId))
+      .map((song,index)=>({...song,rank:index+1}));
+    const totalVotes=rows.length,topVotes=leaderboard[0]?.votes||0;
+    const leaders=topVotes?leaderboard.filter(row=>row.votes===topVotes):[];
+    return {id:gameId,launchedAt,endAt,status:!endAt||now<Date.parse(endAt)?'live':'ended',demoRound:snapshot?.demoRound??!!campaign.isSample,
+      totalVotes,winner:leaders.length===1?leaders[0]:null,tiedWinners:leaders.length>1?leaders:[],leaderboard};
+  }).sort((a,b)=>Date.parse(b.launchedAt||0)-Date.parse(a.launchedAt||0));
+}
+
 export function todayGames(state, campaign, sessionId, now = Date.now()) {
   const entries = state.games.registrations.filter(row=>row.slug === campaign.slug);
   const orders = state.orders.filter(row=>row.slug === campaign.slug);
   const desserts = menuForCampaign(campaign).filter(item=>item[4] === 'Dessert');
-  return scheduleForToday(campaign, entries, now).map(game=>{
+  const schedule=scheduleForToday(campaign,entries,now).filter(game=>game.kind!=='song-vote');
+  schedule.push(...songPollRounds(state,campaign,now));
+  schedule.sort((a,b)=>Date.parse(a.startAt)-Date.parse(b.startAt));
+  return schedule.map(game=>{
     const enrolled = entries.filter(row=>row.gameId === game.id);
     const mine = enrolled.find(row=>row.sessionId === sessionId);
     const eligible = orders.filter(order=>order.createdAt >= game.startAt && order.createdAt < game.endAt);
-    const leaderboard = game.kind === 'relay' ? standings(enrolled, eligible) : [];
+    const options=game.kind==='song-vote'?game.options:[];
+    const leaderboard = game.kind === 'relay' ? standings(enrolled, eligible) : game.kind === 'song-vote' ? options.map(song=>({songId:song.id,title:song.title,artist:song.artist,votes:(state.games.songVotes||[]).filter(vote=>vote.slug===campaign.slug&&vote.gameId===game.id&&vote.songId===song.id).length})).sort((a,b)=>b.votes-a.votes||options.findIndex(song=>song.id===a.songId)-options.findIndex(song=>song.id===b.songId)).map((song,index)=>({...song,rank:index+1})) : [];
+    const ownVote=(state.games.songVotes||[]).find(vote=>vote.slug===campaign.slug&&vote.gameId===game.id&&vote.sessionId===sessionId);
+    const playedIds=new Set((state.games.playedSongs||[]).filter(row=>row.slug===campaign.slug&&row.gameId===game.id).map(row=>row.songId));
+    const nextSong=leaderboard.find(song=>!playedIds.has(song.songId)&&song.votes)||null;
+    const tokensUsed=(state.games.shoutouts||[]).filter(row=>row.slug===campaign.slug&&row.sessionId===sessionId).reduce((sum,row)=>sum+row.tokens,0);
+    const tokenBalance=Math.max(0,shoutOutStartingTokens-tokensUsed);
     const winner = game.status === 'ended' && leaderboard[0]?.points > 0 ? leaderboard[0].table : null;
     const beerUnits = mine && game.kind === 'spin' ? eligible.reduce((sum,order)=>sum+(order.visitId===sessionId ? beers(order) : 0),0) : 0;
     let award = null;
@@ -78,8 +128,36 @@ export function todayGames(state, campaign, sessionId, now = Date.now()) {
       award.gameId = game.id;
       award.dessertName = desserts.find(item=>item[0]===award.dessertId)?.[1];
     }
-    return {...game,registered:!!mine,registeredTable:mine?.table,beerUnits,leaderboard,winner,award};
+    return {...game,registered:!!mine,registeredTable:mine?.table,beerUnits,leaderboard,totalVotes:game.kind==='song-vote'?leaderboard.reduce((sum,row)=>sum+row.votes,0):undefined,winner,award,options:game.kind==='song-vote'?options:undefined,myVote:ownVote?.songId||null,nextSong,playedSongs:game.kind==='song-vote'?[...(state.games.playedSongs||[]).filter(row=>row.slug===campaign.slug&&row.gameId===game.id)]:undefined,tokenBalance,shoutOutCost};
   });
+}
+
+export function submitSongVote(state,campaign,sessionId,input) {
+  const game=todayGames(state,campaign,sessionId).find(row=>row.id===input.gameId&&row.kind==='song-vote');
+  if(!game||game.status!=='live') fail(409,'Song voting is not open right now.');
+  if(!game.options.some(song=>song.id===input.songId)) fail(400,'Choose one of the listed songs.');
+  state.games.songPolls||=[];
+  if(!state.games.songPolls.some(row=>row.slug===campaign.slug&&row.gameId===game.id)) state.games.songPolls.push({slug:campaign.slug,campaignId:campaign.id,gameId:game.id,launchedAt:game.startAt,endAt:game.endAt,demoRound:game.demoRound,options:game.options.map(({id,title,artist})=>({id,title,artist}))});
+  state.games.songVotes||=[];
+  const existing=state.games.songVotes.find(row=>row.slug===campaign.slug&&row.gameId===game.id&&row.sessionId===sessionId);
+  if(existing){existing.songId=input.songId;existing.updatedAt=new Date().toISOString();}
+  else state.games.songVotes.push({slug:campaign.slug,gameId:game.id,sessionId,songId:input.songId,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+  const ranked=todayGames(state,campaign,sessionId).find(row=>row.id===game.id);
+  return {message:'Your vote is in.',myVote:input.songId,leaderboard:ranked.leaderboard,nextSong:ranked.nextSong};
+}
+
+export function submitShoutOut(state,campaign,sessionId,input) {
+  const game=todayGames(state,campaign,sessionId).find(row=>row.id===input.gameId&&row.kind==='shout-out');
+  if(!game||game.status!=='live') fail(409,'Shout-outs are closed right now.');
+  const message=String(input.message||'').trim().replace(/\s+/g,' ');
+  if(message.length<2||message.length>180) fail(400,'Write a shout-out between 2 and 180 characters.');
+  state.games.shoutouts||=[];
+  const used=state.games.shoutouts.filter(row=>row.slug===campaign.slug&&row.sessionId===sessionId).reduce((sum,row)=>sum+row.tokens,0);
+  const balance=Math.max(0,shoutOutStartingTokens-used);
+  if(balance<shoutOutCost) fail(409,'You do not have enough demo tokens for a shout-out.');
+  const shoutout={id:randomUUID(),slug:campaign.slug,campaignId:campaign.id,gameId:game.id,sessionId,tokens:shoutOutCost,message,createdAt:new Date().toISOString(),status:'new'};
+  state.games.shoutouts.push(shoutout);
+  return {message:'Your shout-out was sent to the host.',shoutout:{id:shoutout.id,tokens:shoutout.tokens,message:shoutout.message,createdAt:shoutout.createdAt},tokenBalance:balance-shoutOutCost};
 }
 
 export function redeemReward(state, campaign, sessionId, table, lines) {

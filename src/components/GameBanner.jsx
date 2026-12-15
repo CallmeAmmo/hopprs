@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Beer, ChevronRight, Disc3, X } from 'lucide-react';
+import { ArrowUpRight, Beer, ChevronRight, Disc3, Music2, Mic2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { wheelPercentages, wheelThreshold } from '../data/games.js';
 import './game-banner.css';
@@ -45,6 +45,8 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   const [loadError,setLoadError] = useState('');
   const [offset,setOffset] = useState(0);
   const [tick,setTick] = useState(Date.now);
+  const [shoutMessage,setShoutMessage] = useState('');
+  const [shoutSent,setShoutSent] = useState('');
   const lastFetch = useRef(0);
   const refresh = useCallback(async()=>{
     const request = ++lastFetch.current;
@@ -64,19 +66,39 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   },[refresh,revision,table]);
   const beerRounds = games.filter(g=>g.kind==='relay');
   const wheelRounds = games.filter(g=>g.kind==='spin');
+  const songPolls = games.filter(g=>g.kind==='song-vote');
+  const songPoll = songPolls.find(g=>g.status==='live')||songPolls.find(g=>g.status==='upcoming')||songPolls.at(-1);
+  const shoutOut = games.find(g=>g.kind==='shout-out');
   const previewGames = games.filter(g=>g.kind==='preview');
   const available = games.find(g=>g.award && !g.award.redeemed && (!g.award.table || g.award.table===table));
   const beer = beerRounds.find(g=>g.id===roundId) || beerRounds[0];
   const wheel = wheelRounds.find(g=>g.id===wheelId) || wheelRounds[0];
   const previewImage = { 'table-trivia':'/assets/community.jpg', 'music-bingo':'/assets/tonight-live-band.jpg', 'mystery-draw':'/assets/gala.jpg', 'last-call-draw':'/assets/tonight-afterhours.jpg' };
-  if (!beer && !wheel && previewGames.length) return <section className={`game-strip gb-banner game-count-${Math.min(6,previewGames.length)}`} aria-label="Game previews">{previewGames.map(game=><div className="demo-game-tile" key={game.id} style={{'--guest-game-image':`url("${previewImage[game.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{game.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}</section>;
+  if (!beer && !wheel && !songPoll && !shoutOut && previewGames.length) return <section className={`game-strip gb-banner game-count-${Math.min(6,previewGames.length)}`} aria-label="Game previews">{previewGames.map(game=><div className="demo-game-tile" key={game.id} style={{'--guest-game-image':`url("${previewImage[game.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{game.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}</section>;
   if (!games.length) return null;
   if (tab==='beer-run'&&!beer) return <aside role="status" className="gb-placeholder">Beer Run is not currently available at this restaurant.</aside>;
   const now = tick + offset;
-  const game = wheelId && wheel ? wheel : (beer || wheel);
+  const game = wheelId && wheel ? wheel : (beer || wheel || songPoll || shoutOut || {startAt:0,endAt:0,kind:''});
   const {state,label,time} = timing(game,now);
+  const songTiming=songPoll?timing(songPoll,now):null;
+  const shoutTiming=shoutOut?timing(shoutOut,now):null;
   const spinning = game.kind==='spin';
   const wheelProgress=Math.max(0,Math.min(wheel?.beerUnits||0,wheelThreshold));
+  async function vote(songId) {
+    if (!hasReservation) { onNeedReservation(); return; }
+    setBusy(true);setFeedback('');
+    try { await api.voteSong(slug,songPoll.id,songId); await refresh(); }
+    catch(e) { setFeedback(e.message); }
+    finally { setBusy(false); }
+  }
+  async function sendShoutOut(event) {
+    event.preventDefault();
+    if (!hasReservation) { onNeedReservation(); return; }
+    setBusy(true);setFeedback('');setShoutSent('');
+    try { const result=await api.sendShoutOut(slug,shoutOut.id,shoutMessage);setShoutMessage('');setShoutSent(result.message);await refresh(); }
+    catch(e) { setFeedback(e.message); }
+    finally { setBusy(false); }
+  }
   async function action() {
     if (!hasReservation) { onNeedReservation(); return; }
     if (state==='upcoming' && !table) { onChooseTable(); return; }
@@ -89,6 +111,8 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
     finally { setBusy(false); }
   }
   function openBeer(id) {setFeedback('');navigate('beer-run',id);}
+  function openSongPoll() {setFeedback('');navigate('song-vote');}
+  function openShoutOut() {setFeedback('');setShoutSent('');navigate('shout-out');}
   function openWheel(id) {setFeedback('');if(!hasReservation){onNeedReservation();return;}if(!table){onChooseTable();return;}setWheelId(id);}
   function menu(category) {setWheelId('');onMenu(category);}
   const controls = <>
@@ -102,18 +126,21 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
   const reward = game.award && <p className="earned-reward">{game.award.percent}% off one {game.award.dessertName} · {game.award.redeemed?'Used':'Available today'}</p>;
   const tile = round => {
     const clock = timing(round,now);
-    return <><span className="game-mark">{round.kind==='spin'?<Disc3/>:<Beer/>}</span><span className="tile-text">
-      <strong>{round.title}</strong><small>{clock.label} {clock.time}</small><small>{round.start} – {round.end} IST</small>
+    const Icon=round.kind==='spin'?Disc3:round.kind==='song-vote'?Music2:round.kind==='shout-out'?Mic2:Beer;
+    return <><span className="game-mark"><Icon/></span><span className="tile-text">
+      <strong>{round.title}</strong><small>{round.kind==='song-vote'&&round.nextSong?`Leading · ${round.nextSong.title}`:round.kind==='shout-out'?`${round.shoutOutCost} tokens · ${round.tokenBalance} demo tokens`:clock.label+' '+clock.time}</small><small>{round.start} – {round.end} IST</small>
     </span><ChevronRight className="tile-arrow" size={17}/></>;
   };
-  const lineupCount = [beer, wheel, ...previewGames].filter(Boolean).length;
+  const lineupCount = [beer, wheel, songPoll, shoutOut, ...previewGames].filter(Boolean).length;
   const lineupClass = `game-count-${Math.min(6,lineupCount)}`;
   return <>
-    {tab!=='beer-run' ? <section className={`game-strip gb-banner ${lineupClass}`} aria-label="Today’s games">
+    {tab!=='beer-run'&&tab!=='song-vote'&&tab!=='shout-out' ? <section className={`game-strip gb-banner ${lineupClass}`} aria-label="Today’s games">
       {beer&&<a style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}} href={'/c/'+slug+'/games/beer-run?round='+encodeURIComponent(beer.id)} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openBeer(beer.id);}}}>{tile(beer)}</a>}
       {wheel&&<button style={{'--guest-game-image':`url("${wheelImage||'/assets/brownie.jpg'}")`}} onClick={()=>openWheel(wheel.id)}>{tile(wheel)}</button>}
+      {songPoll&&<button className="song-vote-tile" style={{'--guest-game-image':'url("/assets/tonight-live-band.jpg")'}} onClick={openSongPoll}>{tile(songPoll)}</button>}
+      {shoutOut&&<button className="shout-out-tile" style={{'--guest-game-image':'url("/assets/tonight-acoustic.jpg")'}} onClick={openShoutOut}>{tile(shoutOut)}</button>}
       {previewGames.map(preview=><div className="demo-game-tile" key={preview.id} style={{'--guest-game-image':`url("${previewImage[preview.id]||'/assets/pub.jpg'}")`}}><span className="game-mark"><Disc3/></span><span className="tile-text"><strong>{preview.title}</strong><small>Preview · coming soon</small><small>Demo only · not playable yet</small></span></div>)}
-    </section> : <section className="race-page gb-detail" aria-labelledby="race-title">
+    </section> : tab==='beer-run' ? <section className="race-page gb-detail" aria-labelledby="race-title">
       <button className="race-back" onClick={()=>navigate('programme')}>‹ Tonight</button>
       <header className="race-heading race-graphic" style={{'--guest-game-image':`url("${venueImage||'/assets/pub.jpg'}")`}}><div><small>{game.demoRound?'Practice round':'Today’s challenge'}</small><h1 id="race-title">Beer Run</h1></div><Beer size={36}/></header>
       <div className="race-clock"><div><small>{label}</small><strong>{time || 'Final standings'}</strong></div><span>{game.start} – {game.end} IST</span></div>
@@ -127,7 +154,21 @@ export default function GameBanner({slug,table,revision,onChooseTable,onNeedRese
       {beer.winner && <p className="earned-reward">Table {beer.winner} wins 30% off one dessert.</p>}{reward}
       <p>Each beer placed on an enrolled table’s order during play earns one point. First place wins 30% off one dessert. Ties go to the table that reached that total first.</p>
       <button className="play-link" onClick={()=>menu(game.award&&!game.award.redeemed?'Dessert':'Drinks')}>{game.award&&!game.award.redeemed?'View dessert menu':'View beer menu'} <ArrowUpRight size={14}/></button>
-    </section>}
+    </section> : tab==='song-vote'&&songPoll ? <section className="race-page gb-detail song-poll-page" aria-labelledby="song-poll-title">
+      <button className="race-back" onClick={()=>navigate('programme')}>‹ Tonight</button><header className="race-heading race-graphic" style={{'--guest-game-image':'url("/assets/tonight-live-band.jpg")'}}><div><small>LIVE AUDIENCE POLL</small><h1 id="song-poll-title">Vote for the next song</h1></div><Music2 size={34}/></header>
+      <p className="game-window-state">{songTiming.state==='live'?`Voting is live · ${songTiming.label} ${songTiming.time}`:`Voting ${songTiming.state} · ${songPoll.start}–${songPoll.end} IST`}</p>
+      <p>Choose from tonight’s {songPoll.options.length}-song list. The leading unplayed song is next in the host queue.</p>
+      {songPoll.nextSong&&<div className="song-next-up"><small>LEADING · NEXT UP</small><b>{songPoll.nextSong.title}</b><span>{songPoll.nextSong.artist} · {songPoll.nextSong.votes} {songPoll.nextSong.votes===1?'vote':'votes'}</span></div>}
+      <div className="song-vote-list" aria-label="Song vote leaderboard">{songPoll.leaderboard.map(row=><article key={row.songId} className={row.songId===songPoll.myVote?'selected':''}><span className="song-rank">#{row.rank}</span><div><b>{row.title}</b><small>{row.artist}</small><i><em style={{width:`${songPoll.leaderboard[0]?.votes?row.votes/songPoll.leaderboard[0].votes*100:0}%`}}/></i></div><strong>{row.votes}</strong><button disabled={busy||songPoll.status!=='live'} aria-label={`Vote for ${row.title}`} onClick={()=>vote(row.songId)}>{row.songId===songPoll.myVote?'Your vote':'Vote'}</button></article>)}</div>
+      {!hasReservation&&<button className="play-action" onClick={onNeedReservation}>Book or join a reservation to vote</button>}{feedback&&<p role="alert">{feedback}</p>}
+      <small className="game-demo-note">Demo poll · one vote per guest session; you can change your choice while voting is open. The host handles playback.</small>
+    </section> : tab==='shout-out'&&shoutOut ? <section className="race-page gb-detail shout-out-page" aria-labelledby="shout-out-title">
+      <button className="race-back" onClick={()=>navigate('programme')}>‹ Tonight</button><header className="race-heading race-graphic" style={{'--guest-game-image':'url("/assets/tonight-acoustic.jpg")'}}><div><small>SEND A MESSAGE TO THE HOST</small><h1 id="shout-out-title">Host shout-out</h1></div><Mic2 size={34}/></header>
+      <p className="game-window-state">{shoutTiming.state==='live'?`Shout-outs are open · ${shoutTiming.label} ${shoutTiming.time}`:`Shout-outs ${shoutTiming.state} · ${shoutOut.start}–${shoutOut.end} IST`}</p>
+      <div className="shout-token-balance"><span>Demo token balance</span><b>{shoutOut.tokenBalance}</b></div><p>Send a short message for the host to read. Each shout-out costs {shoutOut.shoutOutCost} demo tokens.</p>
+      {!hasReservation?<button className="play-action" onClick={onNeedReservation}>Book or join a reservation to send</button>:<form onSubmit={sendShoutOut}><label htmlFor="shout-message">Your message</label><textarea id="shout-message" value={shoutMessage} onChange={event=>setShoutMessage(event.target.value)} maxLength={180} minLength={2} required placeholder="A quick birthday wish or hello…"/><small>{shoutMessage.length}/180 characters · {shoutOut.shoutOutCost} tokens</small><button className="play-action" disabled={busy||shoutOut.status!=='live'||shoutOut.tokenBalance<shoutOut.shoutOutCost||shoutMessage.trim().length<2}>{busy?'Sending…':`Send shout-out · ${shoutOut.shoutOutCost} tokens`}</button></form>}
+      {(shoutSent||feedback)&&<p role={feedback?'alert':'status'}>{feedback||shoutSent}</p>}<small className="game-demo-note">Demo only · Each guest session starts with 50 non-purchasable tokens. Your message appears in the restaurant host inbox.</small>
+    </section> : null}
     {tab!=='beer-run' && available && <button className="available-prize" onClick={()=>menu('Dessert')}>
       {available.title} · {available.award.percent}% off one {available.award.dessertName} <ArrowUpRight size={14}/>
     </button>}

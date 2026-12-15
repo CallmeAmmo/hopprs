@@ -6,8 +6,8 @@ import { randomUUID, randomBytes, createHash, scrypt as scryptCallback, timingSa
 import { campaigns as seeds, phases } from '../src/data/campaigns.js';
 import { publicCampaign, readStore, updateStore } from './store.js';
 import { menuForCampaign } from '../src/data/menus.js';
-import {gameAction,todayGames,redeemReward} from './rounds.js';
-import { workspaceGameCatalog } from '../src/data/games.js';
+import {gameAction,todayGames,redeemReward,submitSongVote,submitShoutOut,songPollHistory} from './rounds.js';
+import { workspaceGameCatalog, shoutOutStartingTokens, defaultSongVoteConfig } from '../src/data/games.js';
 
 const isHosted = Boolean(process.env.PORT);
 const port = Number(process.env.PORT || process.env.HOPPRS_API_PORT || 4174);
@@ -146,6 +146,20 @@ function workspaceGameSettings(state, campaign) {
   const workspace = state.workspaces.find(item => item.id === campaign.workspaceId);
   return Object.fromEntries(workspaceGameCatalog.map(game => [game.key, workspace?.games?.[game.key] !== false]));
 }
+function normalizeSongVoteConfig(input) {
+  if(!input||!Array.isArray(input.songs)||input.songs.length<2||input.songs.length>10) return null;
+  const titles=new Set(),ids=new Set(),songs=[];
+  for(const [index,row] of input.songs.entries()) {
+    const title=String(row?.title||'').trim(),artist=String(row?.artist||'').trim();
+    if(title.length<1||title.length>80||artist.length>80||titles.has(title.toLocaleLowerCase())) return null;
+    const base=title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'song';
+    let id=String(row?.id||`${base}-${index+1}`).toLowerCase();
+    if(!/^[a-z0-9-]{1,64}$/.test(id)||ids.has(id)) id=`${base}-${index+1}`;
+    if(ids.has(id)) return null;
+    titles.add(title.toLocaleLowerCase());ids.add(id);songs.push({id,title,artist});
+  }
+  return {songs};
+}
 
 async function expireOperations(campaignId) {
   const snapshot=await readStore();
@@ -195,17 +209,21 @@ const server = createServer(async (req, res) => {
       const actor = await currentUser(req);
       if (!actor) return json(res, 401, { error: 'Sign in to manage this workspace.' });
       const defaults = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, true]));
-      if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) } });
+      if (req.method === 'GET') return json(res, 200, { games: { ...defaults, ...(actor.workspace.games || {}) }, songVoteConfig:actor.workspace.gameSettings?.songVote||defaultSongVoteConfig });
       if (req.method === 'PUT') {
         const input = await readBody(req);
         if (!input.games || workspaceGameCatalog.some(game => typeof input.games[game.key] !== 'boolean')) return json(res, 400, { error: 'Choose whether each restaurant game is available.' });
+        const songVoteConfig=normalizeSongVoteConfig(input.songVoteConfig);
+        if(!songVoteConfig)return json(res,400,{error:'Set 2–10 unique song titles.'});
         const saved = await updateStore(state => {
           const workspace = state.workspaces.find(item => item.id === actor.workspace.id);
           if (!workspace) return null;
           workspace.games = Object.fromEntries(workspaceGameCatalog.map(game => [game.key, input.games[game.key]]));
-          return workspace.games;
+          workspace.gameSettings ||= {};
+          workspace.gameSettings.songVote=songVoteConfig;
+          return {games:workspace.games,songVoteConfig:workspace.gameSettings.songVote};
         });
-        return saved ? json(res, 200, { games: saved }) : json(res, 404, { error: 'Workspace not found.' });
+        return saved ? json(res, 200, saved) : json(res, 404, { error: 'Workspace not found.' });
       }
       return json(res, 405, { error: 'Method not allowed.' });
     }
@@ -497,14 +515,19 @@ const server = createServer(async (req, res) => {
         const canParticipate=hasReservation && !visit.pending && !!member?.name;
         if (req.method === 'GET') {
           const settings=workspaceGameSettings(gameState,campaign);
-          const games=todayGames(gameState,campaign,canParticipate?visit.id:'').filter(game=>game.kind==='relay'?settings.beerRun:settings.spinWheel).map(game=>game.kind==='spin' && !canParticipate ? {...game,registered:false,registeredTable:undefined,beerUnits:undefined,award:null} : game);
+          const settingByKind={relay:'beerRun',spin:'spinWheel','song-vote':'songVote','shout-out':'shoutOut'};
+          const games=todayGames(gameState,campaign,canParticipate?visit.id:'').filter(game=>settings[settingByKind[game.kind]]).map(game=>{
+            if(game.kind==='song-vote')game.myVote=(gameState.games.songVotes||[]).find(vote=>vote.slug===campaign.slug&&vote.gameId===game.id&&vote.sessionId===sessionId)?.songId||null;
+            if(game.kind==='shout-out')game.tokenBalance=Math.max(0,shoutOutStartingTokens-(gameState.games.shoutouts||[]).filter(row=>row.slug===campaign.slug&&row.sessionId===sessionId).reduce((sum,row)=>sum+row.tokens,0));
+            return game.kind==='spin' && !canParticipate ? {...game,registered:false,registeredTable:undefined,beerUnits:undefined,award:null} : game;
+          });
           for(const preview of workspaceGameCatalog.filter(game=>game.kind==='preview'&&settings[game.key])) games.push({id:preview.id,title:preview.title,kind:'preview',status:'coming-soon'});
           if (parts[4]==='relay') return json(res,200,{leaderboard:games.find(g=>g.id===url.searchParams.get('gameId'))?.leaderboard||[]});
           return json(res,200,{games,serverTime:Date.now()});
         }
         const input=await readBody(req);
         if(!canParticipate) return json(res,403,{error:'Book or join a reservation, then join its table to participate.'});
-        const result=await updateStore(store=>{const currentGuest=store.campaigns.find(c=>c.id===campaign.id)?.guestSessions?.[sessionId];const active=(store.tableVisits||[]).find(v=>v.id===currentGuest?.tableVisitId && v.id===visit.id && !v.closedAt);if(!active) throw Object.assign(new Error('This table visit has closed.'),{status:409});const reserved=Object.values(store.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).some(person=>person.tableVisitId===active.id && person.reservation);if(!reserved || active.pending || !currentGuest?.name)throw Object.assign(new Error('Book or join a reservation, then join its table to participate.'),{status:403});const settings=workspaceGameSettings(store,campaign);const requested=todayGames(store,campaign,active.id).find(game=>game.id===input.gameId);if(!requested||(requested.kind==='relay'&&!settings.beerRun)||(requested.kind==='spin'&&!settings.spinWheel))throw Object.assign(new Error('This game is currently unavailable to play at this restaurant.'),{status:409});return gameAction(store,campaign,active.id,parts[4],{...input,table:active.table});});
+        const result=await updateStore(store=>{const currentGuest=store.campaigns.find(c=>c.id===campaign.id)?.guestSessions?.[sessionId];const active=(store.tableVisits||[]).find(v=>v.id===currentGuest?.tableVisitId && v.id===visit.id && !v.closedAt);if(!active) throw Object.assign(new Error('This table visit has closed.'),{status:409});const reserved=Object.values(store.campaigns.find(c=>c.id===campaign.id)?.guestSessions||{}).some(person=>person.tableVisitId===active.id && person.reservation);if(!reserved || active.pending || !currentGuest?.name)throw Object.assign(new Error('Book or join a reservation, then join its table to participate.'),{status:403});const settings=workspaceGameSettings(store,campaign);const requested=todayGames(store,campaign,active.id).find(game=>game.id===input.gameId);if(!requested||(requested.kind==='relay'&&!settings.beerRun)||(requested.kind==='spin'&&!settings.spinWheel)||(requested.kind==='song-vote'&&!settings.songVote)||(requested.kind==='shout-out'&&!settings.shoutOut))throw Object.assign(new Error('This game is currently unavailable to play at this restaurant.'),{status:409});if(parts[4]==='vote')return submitSongVote(store,campaign,sessionId,input);if(parts[4]==='shout-out')return submitShoutOut(store,campaign,sessionId,input);return gameAction(store,campaign,active.id,parts[4],{...input,table:active.table});});
         return json(res,200,result);
       }
       if(req.method==='POST' && parts[3]==='actions') {
@@ -570,13 +593,26 @@ const server = createServer(async (req, res) => {
       const closed=await updateStore(store=>{const visit=(store.tableVisits||[]).find(v=>v.id===parts[4] && v.campaignId===id);if(!visit)return null;if(!visit.closedAt){visit.settledAt=new Date().toISOString();visit.settledBy=actor.id;visit.settledTotal=(store.orders||[]).filter(order=>order.visitId===visit.id).reduce((sum,order)=>sum+order.total,0);visit.closedAt=visit.settledAt;}return visit;});
       return closed?json(res,200,{closed:true,visit:closed}):json(res,404,{error:'Table visit not found'});
     }
+    if(req.method==='POST' && parts[3]==='games' && parts[4]==='mark-played'){
+      const input=await readBody(req);
+      const campaign=visibleState.campaigns.find(item=>item.id===id),settings=workspaceGameSettings(visibleState,campaign);
+      if(!settings.songVote)return json(res,409,{error:'Song voting is unavailable for this restaurant.'});
+      const updated=await updateStore(store=>{const record=store.campaigns.find(item=>item.id===id);const voteGame=todayGames(store,record,'').find(game=>game.id===input.gameId&&game.kind==='song-vote');if(!voteGame||!voteGame.nextSong||voteGame.nextSong.songId!==input.songId)throw Object.assign(new Error('That song is no longer leading the poll.'),{status:409});store.games.playedSongs||=[];store.games.playedSongs.push({slug:record.slug,gameId:input.gameId,songId:input.songId,title:voteGame.nextSong.title,artist:voteGame.nextSong.artist,markedAt:new Date().toISOString(),markedBy:actor.id});return voteGame.nextSong;});
+      return json(res,200,{played:updated});
+    }
     if(req.method==='GET' && parts[3]==='service'){
       const campaign=visibleState.campaigns.find(item=>item.id===id);
       const orders=visibleState.orders.filter(row=>row.campaignId===id)
         .map(({sessionId,requestId,...receipt})=>receipt).reverse();
       const settings=workspaceGameSettings(visibleState,campaign);
-      const rounds=todayGames(visibleState,campaign,'').filter(g=>g.kind==='relay'&&settings.beerRun);
-      return json(res,200,{orders,rounds,visits:(visibleState.tableVisits||[]).filter(v=>v.campaignId===id && !v.closedAt)});
+      const allGames=todayGames(visibleState,campaign,'');
+      const rounds=allGames.filter(g=>g.kind==='relay'&&settings.beerRun);
+      const songPolls=allGames.filter(g=>g.kind==='song-vote'&&settings.songVote);
+      const songPoll=songPolls.find(g=>g.status==='live')||songPolls.find(g=>g.status==='upcoming')||songPolls.at(-1)||null;
+      const songPollHistoryRows=songPollHistory(visibleState,campaign);
+      const campaignGuests=campaign.guestSessions||{};
+      const shoutouts=settings.shoutOut?(visibleState.games.shoutouts||[]).filter(row=>row.campaignId===id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(({sessionId,...row})=>({...row,guestName:campaignGuests[sessionId]?.name||'Guest'})):[];
+      return json(res,200,{orders,rounds,songPoll,songPolls,songPollHistory:songPollHistoryRows,shoutouts,shoutOutAvailable:settings.shoutOut,visits:(visibleState.tableVisits||[]).filter(v=>v.campaignId===id && !v.closedAt)});
     }
     let result;
     if (req.method === 'GET' && parts.length === 3) {
